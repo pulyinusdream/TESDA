@@ -1,0 +1,699 @@
+/**
+ \* TESDA-ALBAY ITSM Bootstrap
+ \* Progressive, revision-aware application data loader.
+ */
+/* Configuration */
+const ITSM_BOOTSTRAP_CACHE_TTL = Object.freeze({
+  tickets: 300,
+  repair_history: 300,
+  assets: 300,
+  maintenance: 180
+});
+/* Bootstrap */
+function getITSMBootstrap(parameters) {
+  const request = parameters || {};
+  const startedAt = new Date().getTime();
+  try {
+    const realtimeStartedAt = new Date().getTime();
+    const realtimeState = getBootstrapRealtimeState_();
+    const realtimeDurationMs = new Date().getTime() - realtimeStartedAt;
+    const plan = resolveBootstrapLoadPlan_(request);
+    const results = {
+      tickets: createSkippedBootstrapResult_("tickets"),
+      assets: createSkippedBootstrapResult_("assets"),
+      repair_history: createSkippedBootstrapResult_("repair_history"),
+      maintenance: createSkippedBootstrapResult_("maintenance")
+    };
+    if (plan.load.tickets) {
+      results.tickets = measureBootstrapLoad_("tickets", function () {
+        return loadBootstrapTickets_();
+      });
+    }
+    if (plan.load.assets) {
+      results.assets = measureBootstrapLoad_("assets", function () {
+        return loadBootstrapAssets_();
+      });
+    }
+    if (plan.load.repair_history) {
+      results.repair_history = measureBootstrapLoad_("repair_history", function () {
+        return loadBootstrapRepairHistory_();
+      });
+    }
+    if (plan.load.maintenance) {
+      results.maintenance = measureBootstrapLoad_("maintenance", function () {
+        return loadBootstrapMaintenance_(request);
+      });
+    }
+    const tickets =
+      plan.load.tickets && Array.isArray(results.tickets.data)
+        ? results.tickets.data
+        : [];
+    const assets =
+      plan.load.assets
+        ? normalizeBootstrapAssets_(results.assets.data)
+        : [];
+    const repairHistory =
+      plan.load.repair_history && Array.isArray(results.repair_history.data)
+        ? results.repair_history.data
+        : [];
+    const maintenance =
+      plan.load.maintenance
+        ? normalizeBootstrapMaintenance_(results.maintenance.data)
+        : [];
+    const dashboardStartedAt = new Date().getTime();
+    const dashboard = buildBootstrapDashboardMetrics_(
+      tickets,
+      assets,
+      repairHistory,
+      maintenance,
+      plan.load
+    );
+    const dashboardDurationMs =
+      new Date().getTime() - dashboardStartedAt;
+    const completedAt = new Date().getTime();
+    return {
+      success: true,
+      generatedAt: new Date().toISOString(),
+      profile: plan.profile,
+      requestedDatasets: plan.requestedDatasets,
+      loaded: {
+        tickets: plan.load.tickets,
+        assets: plan.load.assets,
+        repairHistory: plan.load.repair_history,
+        maintenance: plan.load.maintenance
+      },
+      revisions: realtimeState.domains,
+      globalRevision: realtimeState.revision,
+      realtime: {
+        revision: realtimeState.revision,
+        domains: realtimeState.domains,
+        updatedAt: realtimeState.updatedAt || "",
+        lastEvent: realtimeState.lastEvent || null
+      },
+      dashboard: dashboard,
+      tickets: tickets,
+      repairHistory: repairHistory,
+      assets: assets,
+      maintenance: maintenance,
+      meta: {
+        durationMs: completedAt - startedAt,
+        timings: {
+          realtimeMs: realtimeDurationMs,
+          ticketsMs: Number(results.tickets.durationMs) || 0,
+          assetsMs: Number(results.assets.durationMs) || 0,
+          repairHistoryMs: Number(results.repair_history.durationMs) || 0,
+          maintenanceMs: Number(results.maintenance.durationMs) || 0,
+          dashboardMs: dashboardDurationMs
+        },
+        counts: {
+          tickets: plan.load.tickets ? tickets.length : null,
+          assets: plan.load.assets ? assets.length : null,
+          repairHistory: plan.load.repair_history ? repairHistory.length : null,
+          maintenance: plan.load.maintenance ? maintenance.length : null
+        },
+        cache: {
+          tickets: plan.load.tickets ? Boolean(results.tickets.cached) : null,
+          assets: plan.load.assets ? Boolean(results.assets.cached) : null,
+          repairHistory: plan.load.repair_history
+            ? Boolean(results.repair_history.cached)
+            : null,
+          maintenance: plan.load.maintenance
+            ? Boolean(results.maintenance.cached)
+            : null
+        },
+        skipped: {
+          tickets: !plan.load.tickets,
+          assets: !plan.load.assets,
+          repairHistory: !plan.load.repair_history,
+          maintenance: !plan.load.maintenance
+        },
+        errors: {
+          tickets: results.tickets.error || "",
+          assets: results.assets.error || "",
+          repairHistory: results.repair_history.error || "",
+          maintenance: results.maintenance.error || ""
+        }
+      }
+    };
+  } catch (error) {
+    return {
+      success: false,
+      generatedAt: new Date().toISOString(),
+      error: "ITSM bootstrap failed: " + error.toString(),
+      profile: "error",
+      loaded: {
+        tickets: false,
+        assets: false,
+        repairHistory: false,
+        maintenance: false
+      },
+      dashboard: buildBootstrapDashboardMetrics_(
+        [],
+        [],
+        [],
+        [],
+        {
+          tickets: false,
+          assets: false,
+          repair_history: false,
+          maintenance: false
+        }
+      ),
+      tickets: [],
+      repairHistory: [],
+      assets: [],
+      maintenance: [],
+      revisions: getEmptyBootstrapRevisionState_(),
+      meta: {
+        durationMs: new Date().getTime() - startedAt,
+        timings: {},
+        counts: {
+          tickets: null,
+          assets: null,
+          repairHistory: null,
+          maintenance: null
+        },
+        cache: {},
+        skipped: {
+          tickets: true,
+          assets: true,
+          repairHistory: true,
+          maintenance: true
+        },
+        errors: {
+          bootstrap: error.toString()
+        }
+      }
+    };
+  }
+}
+/* Load planning */
+function resolveBootstrapLoadPlan_(parameters) {
+  const request = parameters || {};
+  const rawProfile = String(
+    request.profile ||
+    request.mode ||
+    "full"
+  )
+    .trim()
+    .toLowerCase();
+  const include = parseBootstrapDatasetList_(
+    request.include ||
+    request.datasets ||
+    ""
+  );
+  const exclude = parseBootstrapDatasetList_(
+    request.exclude ||
+    ""
+  );
+  const load = {
+    tickets: true,
+    assets: true,
+    repair_history: true,
+    maintenance: true
+  };
+  let profile = rawProfile || "full";
+  if (include.length) {
+    profile = "custom";
+    Object.keys(load).forEach(function (key) {
+      load[key] = false;
+    });
+    include.forEach(function (key) {
+      if (Object.prototype.hasOwnProperty.call(load, key)) {
+        load[key] = true;
+      }
+    });
+  } else {
+    switch (profile) {
+      case "initial":
+      case "fast":
+      case "dashboard":
+        load.tickets = true;
+        load.assets = false;
+        load.repair_history = false;
+        load.maintenance = false;
+        profile = "initial";
+        break;
+      case "tickets":
+        load.tickets = true;
+        load.assets = false;
+        load.repair_history = false;
+        load.maintenance = false;
+        break;
+      case "assets":
+        load.tickets = false;
+        load.assets = true;
+        load.repair_history = false;
+        load.maintenance = false;
+        break;
+      case "repair_history":
+      case "repairhistory":
+      case "history":
+        load.tickets = false;
+        load.assets = false;
+        load.repair_history = true;
+        load.maintenance = false;
+        profile = "repair_history";
+        break;
+      case "maintenance":
+        load.tickets = false;
+        load.assets = false;
+        load.repair_history = false;
+        load.maintenance = true;
+        break;
+      case "full":
+      default:
+        profile = "full";
+        break;
+    }
+  }
+  exclude.forEach(function (key) {
+    if (Object.prototype.hasOwnProperty.call(load, key)) {
+      load[key] = false;
+    }
+  });
+  return {
+    profile: profile,
+    load: load,
+    requestedDatasets: Object.keys(load).filter(function (key) {
+      return load[key];
+    })
+  };
+}
+function parseBootstrapDatasetList_(value) {
+  if (Array.isArray(value)) {
+    return value
+      .map(normalizeBootstrapDatasetName_)
+      .filter(Boolean);
+  }
+  return String(value || "")
+    .split(",")
+    .map(normalizeBootstrapDatasetName_)
+    .filter(Boolean);
+}
+function normalizeBootstrapDatasetName_(value) {
+  const normalized = String(value || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
+  switch (normalized) {
+    case "ticket":
+    case "tickets":
+      return "tickets";
+    case "asset":
+    case "assets":
+    case "aims":
+      return "assets";
+    case "repair":
+    case "repairs":
+    case "repairhistory":
+    case "repair_history":
+    case "history":
+      return "repair_history";
+    case "maintenance":
+    case "maintenance_forms":
+    case "forms":
+      return "maintenance";
+    default:
+      return "";
+  }
+}
+function createSkippedBootstrapResult_(domain) {
+  return {
+    success: true,
+    skipped: true,
+    cached: false,
+    revision: getBootstrapDomainRevision_(domain),
+    data: getBootstrapEmptyDataset_(domain),
+    error: "",
+    durationMs: 0
+  };
+}
+function measureBootstrapLoad_(domain, loaderFn) {
+  const startedAt = new Date().getTime();
+  let result = null;
+  try {
+    result = loaderFn();
+    if (!result || typeof result !== "object") {
+      result = {
+        success: false,
+        cached: false,
+        revision: getBootstrapDomainRevision_(domain),
+        data: getBootstrapEmptyDataset_(domain),
+        error: "Bootstrap dataset loader returned an invalid response."
+      };
+    }
+  } catch (error) {
+    result = {
+      success: false,
+      cached: false,
+      revision: getBootstrapDomainRevision_(domain),
+      data: getBootstrapEmptyDataset_(domain),
+      error: error.toString()
+    };
+  }
+  result.durationMs =
+    new Date().getTime() - startedAt;
+  return result;
+}
+/* Realtime revisions */
+function getBootstrapRealtimeState_() {
+  try {
+    if (typeof getRealtimeState_ === "function") {
+      const state = getRealtimeState_();
+      return {
+        revision: Number(state && state.revision) || 0,
+        domains: normalizeBootstrapRevisionDomains_(
+          state && state.domains
+        ),
+        updatedAt: state && state.updatedAt
+          ? state.updatedAt
+          : "",
+        lastEvent: state && state.lastEvent
+          ? state.lastEvent
+          : null
+      };
+    }
+  } catch (error) {
+    console.warn(
+      "Bootstrap realtime state could not be loaded: " +
+      error.toString()
+    );
+  }
+  return {
+    revision: 0,
+    domains: getEmptyBootstrapRevisionState_(),
+    updatedAt: "",
+    lastEvent: null
+  };
+}
+function normalizeBootstrapRevisionDomains_(domains) {
+  const source = domains && typeof domains === "object"
+    ? domains
+    : {};
+  return {
+    tickets: Number(source.tickets) || 0,
+    repair_history: Number(source.repair_history) || 0,
+    assets: Number(source.assets) || 0,
+    maintenance: Number(source.maintenance) || 0,
+    dashboard: Number(source.dashboard) || 0
+  };
+}
+function getEmptyBootstrapRevisionState_() {
+  return {
+    tickets: 0,
+    repair_history: 0,
+    assets: 0,
+    maintenance: 0,
+    dashboard: 0
+  };
+}
+/* Dataset loaders */
+function loadBootstrapTickets_() {
+  return loadBootstrapDataset_(
+    "tickets",
+    function () {
+      const result = getTickets();
+      return Array.isArray(result)
+        ? result
+        : [];
+    },
+    ITSM_BOOTSTRAP_CACHE_TTL.tickets
+  );
+}
+function loadBootstrapAssets_() {
+  return loadBootstrapDataset_(
+    "assets",
+    function () {
+      const result = getAssets();
+      if (!result) {
+        return {
+          success: false,
+          assets: [],
+          total: 0,
+          message: "Asset reader returned no response."
+        };
+      }
+      return result;
+    },
+    ITSM_BOOTSTRAP_CACHE_TTL.assets
+  );
+}
+function normalizeBootstrapAssets_(value) {
+  if (!value) return [];
+  if (
+    value &&
+    typeof value === "object" &&
+    Array.isArray(value.assets)
+  ) {
+    return value.assets;
+  }
+  if (Array.isArray(value)) {
+    return value;
+  }
+  return [];
+}
+function loadBootstrapRepairHistory_() {
+  return loadBootstrapDataset_(
+    "repair_history",
+    function () {
+      const result = getRepairHistory();
+      return Array.isArray(result)
+        ? result
+        : [];
+    },
+    ITSM_BOOTSTRAP_CACHE_TTL.repair_history
+  );
+}
+function loadBootstrapMaintenance_(parameters) {
+  const request = parameters || {};
+  const role = String(
+    request.role ||
+    "shared"
+  ).trim() || "shared";
+  return loadBootstrapDataset_(
+    "maintenance",
+    function () {
+      const result = getMaintenanceForms({
+        role: role
+      });
+      if (!result) {
+        return {
+          success: false,
+          records: [],
+          total: 0,
+          message: "Maintenance reader returned no response."
+        };
+      }
+      return result;
+    },
+    ITSM_BOOTSTRAP_CACHE_TTL.maintenance
+  );
+}
+function normalizeBootstrapMaintenance_(value) {
+  if (!value) return [];
+  if (
+    value &&
+    typeof value === "object" &&
+    Array.isArray(value.records)
+  ) {
+    return value.records;
+  }
+  if (Array.isArray(value)) {
+    return value;
+  }
+  return [];
+}
+/* Shared dataset/cache loader */
+function loadBootstrapDataset_(domain, loaderFunction, ttlSeconds) {
+  try {
+    if (
+      typeof getOrLoadItsmDataset_ === "function"
+    ) {
+      const result = getOrLoadItsmDataset_(
+        domain,
+        loaderFunction,
+        ttlSeconds
+      );
+      if (result && result.success) {
+        return {
+          success: true,
+          cached: result.cached === true,
+          revision: Number(result.revision) || 0,
+          data: result.data,
+          error: ""
+        };
+      }
+      console.warn(
+        "Bootstrap cache fallback [" +
+        domain +
+        "]: " +
+        String(
+          result && result.error
+            ? result.error
+            : "Unknown cache error"
+        )
+      );
+    }
+    return {
+      success: true,
+      cached: false,
+      revision: getBootstrapDomainRevision_(domain),
+      data: loaderFunction(),
+      error: ""
+    };
+  } catch (error) {
+    console.error(
+      "Bootstrap dataset failed [" +
+      domain +
+      "]: " +
+      error.toString()
+    );
+    return {
+      success: false,
+      cached: false,
+      revision: getBootstrapDomainRevision_(domain),
+      data: getBootstrapEmptyDataset_(domain),
+      error: error.toString()
+    };
+  }
+}
+function getBootstrapDomainRevision_(domain) {
+  try {
+    if (typeof getItsmDomainRevision_ === "function") {
+      return Number(
+        getItsmDomainRevision_(domain)
+      ) || 0;
+    }
+    const state = getBootstrapRealtimeState_();
+    return Number(
+      state.domains &&
+      state.domains[domain]
+    ) || 0;
+  } catch (error) {
+    return 0;
+  }
+}
+function getBootstrapEmptyDataset_(domain) {
+  switch (String(domain || "").toLowerCase()) {
+    case "assets":
+      return {
+        success: false,
+        assets: [],
+        total: 0
+      };
+    case "maintenance":
+      return {
+        success: false,
+        records: [],
+        total: 0
+      };
+    case "tickets":
+    case "repair_history":
+    default:
+      return [];
+  }
+}
+/* Dashboard */
+function buildBootstrapDashboardMetrics_(tickets,assets,repairHistory,maintenance,loadedDomains) {
+  const safeTickets=Array.isArray(tickets)?tickets:[];
+  const safeAssets=Array.isArray(assets)?assets:[];
+  const safeRepairHistory=Array.isArray(repairHistory)?repairHistory:[];
+  const safeMaintenance=Array.isArray(maintenance)?maintenance:[];
+  const loaded=loadedDomains&&typeof loadedDomains==="object"?loadedDomains:{tickets:true,assets:true,repair_history:true,maintenance:true};
+  let openTickets=0,pendingRepairs=0,resolvedTickets=0,cancelledTickets=0,inProgressTickets=0;
+  safeTickets.forEach(function(ticket) {
+    const status=String(ticket&&ticket.status||"").trim();
+    if(status!=="Closed"&&status!=="Cancelled"&&status!=="Resolved") openTickets+=1;
+    if(status==="Pending Inspection") pendingRepairs+=1;
+    if(status==="In Progress") inProgressTickets+=1;
+    if(status==="Resolved"||status==="Closed") resolvedTickets+=1;
+    if(status==="Cancelled") cancelledTickets+=1;
+  });
+  const sla=loaded.tickets!==false&&typeof buildITSMSlaSummary_==="function"
+    ?buildITSMSlaSummary_(safeTickets)
+    :{sla_compliance:null,sla_total:null,sla_compliant:null,sla_breached:null,sla_at_risk:null,sla_not_tracked:null};
+  return {
+    success:true,
+    open_tickets:loaded.tickets!==false?openTickets:null,
+    pending_repairs:loaded.tickets!==false?pendingRepairs:null,
+    in_progress_repairs:loaded.tickets!==false?inProgressTickets:null,
+    resolved_tickets:loaded.tickets!==false?resolvedTickets:null,
+    cancelled_tickets:loaded.tickets!==false?cancelledTickets:null,
+    total_tickets:loaded.tickets!==false?safeTickets.length:null,
+    total_assets:loaded.assets!==false?safeAssets.length:null,
+    total_repair_history:loaded.repair_history!==false?safeRepairHistory.length:null,
+    total_maintenance_forms:loaded.maintenance!==false?safeMaintenance.length:null,
+    sla_compliance:sla.sla_compliance,
+    sla_total:sla.sla_total,
+    sla_compliant:sla.sla_compliant,
+    sla_breached:sla.sla_breached,
+    sla_at_risk:sla.sla_at_risk,
+    sla_not_tracked:sla.sla_not_tracked
+  };
+}
+/* Diagnostics */
+function clearITSMBootstrapCurrentCaches() {
+  const domains = [
+    "tickets",
+    "repair_history",
+    "assets",
+    "maintenance",
+    "dashboard"
+  ];
+  if (
+    typeof invalidateItsmDatasetCaches_ !== "function"
+  ) {
+    return {
+      success: false,
+      message:
+        "ITSMCache.gs is not available or invalidateItsmDatasetCaches_() was not found."
+    };
+  }
+  const result = invalidateItsmDatasetCaches_(
+    domains
+  );
+  return {
+    success: true,
+    domains: domains,
+    result: result,
+    message:
+      "Current ITSM Bootstrap cache entries were cleared."
+  };
+}
+function testITSMBootstrap() {
+  const full = getITSMBootstrap({
+    role: "shared",
+    profile: "full"
+  });
+  const initial = getITSMBootstrap({
+    role: "shared",
+    profile: "initial"
+  });
+  const result = {
+    success:
+      full.success === true &&
+      initial.success === true,
+    full: {
+      durationMs: full.meta && full.meta.durationMs,
+      timings: full.meta && full.meta.timings,
+      counts: full.meta && full.meta.counts,
+      cache: full.meta && full.meta.cache
+    },
+    initial: {
+      durationMs: initial.meta && initial.meta.durationMs,
+      timings: initial.meta && initial.meta.timings,
+      counts: initial.meta && initial.meta.counts,
+      cache: initial.meta && initial.meta.cache,
+      loaded: initial.loaded
+    }
+  };
+  console.log(
+    JSON.stringify(
+      result,
+      null,
+      2
+    )
+  );
+  return result;
+}

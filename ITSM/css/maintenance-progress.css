@@ -1,0 +1,33 @@
+@media screen {
+    [data-maintenance-progress-hide],
+    [data-maintenance-progress-grid]:not([data-maintenance-progress-expanded]),
+    [data-maintenance-progress-badge] > :not([data-maintenance-progress-card]),
+    tr:not([data-maintenance-progress-expanded]) > [data-maintenance-progress-original] {
+        display: none !important;
+    }
+    [data-maintenance-progress-card][hidden] { display: inline !important; font-size: 12px; font-weight: 800; }
+    .maintenance-progress-summary[hidden] { display: block !important; }
+    tr:not([data-maintenance-progress-expanded]) > .maintenance-progress-inline[hidden] {
+        display: table-cell !important;
+    }
+}
+.maintenance-progress-summary { margin: 10px 0; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #0f172a; }
+.maintenance-progress-summary-heading, .maintenance-progress-summary-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.maintenance-progress-summary-heading { padding: 8px 12px; background: #f8fafc; border-radius: 8px 8px 0 0; font-size: 12px; }
+.maintenance-progress-summary-list { margin: 0; padding: 0; list-style: none; }
+.maintenance-progress-summary-item { border-top: 1px solid #e2e8f0; padding: 7px 12px; font-size: 12px; }
+.maintenance-progress-inline { text-align: center; }
+.maintenance-progress-control {
+    flex: none; min-width: 52px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 6px;
+    background: #f8fafc; color: #334155; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.maintenance-progress-control:hover { border-color: #64748b; }
+.maintenance-progress-control:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.maintenance-progress-complete { border-color: #a7f3d0; background: #ecfdf5; color: #047857; }
+.maintenance-progress-partial { border-color: #fde68a; background: #fffbeb; color: #92400e; }
+@media screen { .maintenance-progress-hide-schedule[hidden] { display: inline-block !important; margin: 4px; } }
+@media print {
+    [data-maintenance-progress-generated] { display: none !important; }
+}

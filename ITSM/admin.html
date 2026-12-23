@@ -1,0 +1,964 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self'">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TESDA-ALBAY ITSM - IT Focal</title>
+    <link rel="icon" type="image/png" href="Systems%20Main%20Folder/assets/Logo.png">
+
+    <link href="css/tailwind.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="css/style.css" rel="stylesheet">
+    <link href="css/dashboard.css?v=dashboard-pct" rel="stylesheet">
+    <link href="css/maintenance-progress.css?v=maintenance-dialogs" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f8fafc;
+        }
+        .fade-in { animation: fadeIn 0.22s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Compact controls in the IT Daily maintenance table. */
+        .daily-maintenance-shell .msm-inline-structure-actions {
+            gap: 2px !important;
+        }
+        .daily-maintenance-shell .msm-inline-structure-actions > button {
+            width: 24px;
+            min-width: 24px;
+            height: 24px;
+            min-height: 24px;
+            flex: 0 0 24px;
+            padding: 0;
+            gap: 0;
+            border-radius: 5px;
+            font-size: 0;
+        }
+        .daily-maintenance-shell .msm-inline-structure-actions > button > i {
+            font-size: 11px;
+            line-height: 1;
+        }
+        .daily-maintenance-shell .msm-inline-structure-actions > button:focus-visible {
+            outline: 2px solid #2563eb;
+            outline-offset: 1px;
+        }
+
+        /* =========================
+           Application shell
+           ========================= */
+
+        #app-container {
+            background: #f8fafc;
+        }
+        #app-sidebar {
+            width: 17rem;
+            min-width: 17rem;
+            background:
+                radial-gradient(circle at top left, rgba(37,99,235,.16), transparent 26%),
+                linear-gradient(180deg, #0f172a 0%, #111827 100%);
+            transition:
+                width 220ms ease,
+                min-width 220ms ease,
+                transform 220ms ease;
+        }
+        #app-sidebar .sidebar-brand-content,
+        #app-sidebar .sidebar-label,
+        #app-sidebar .sidebar-user-details,
+        #app-sidebar .sidebar-logout-label,
+        #app-sidebar .sidebar-section-label {
+            opacity: 1;
+            max-width: 13rem;
+            white-space: nowrap;
+            overflow: hidden;
+            transition: opacity 150ms ease, max-width 220ms ease;
+        }
+        #app-sidebar.sidebar-collapsed {
+            width: 5rem;
+            min-width: 5rem;
+        }
+        #app-sidebar.sidebar-collapsed .sidebar-brand-content,
+        #app-sidebar.sidebar-collapsed .sidebar-label,
+        #app-sidebar.sidebar-collapsed .sidebar-user-details,
+        #app-sidebar.sidebar-collapsed .sidebar-logout-label,
+        #app-sidebar.sidebar-collapsed .sidebar-section-label {
+            opacity: 0;
+            max-width: 0;
+            pointer-events: none;
+        }
+        #app-sidebar.sidebar-collapsed .sidebar-brand-content {
+            display: none;
+        }
+        #app-sidebar.sidebar-collapsed .sidebar-brand-row,
+        #app-sidebar.sidebar-collapsed .sidebar-user-row,
+        #app-sidebar.sidebar-collapsed .nav-item {
+            justify-content: center;
+        }
+        #app-sidebar.sidebar-collapsed .sidebar-brand-row,
+        #app-sidebar.sidebar-collapsed .sidebar-footer {
+            padding-left: .75rem;
+            padding-right: .75rem;
+        }
+        #app-sidebar.sidebar-collapsed .nav-item {
+            padding-left: .75rem;
+            padding-right: .75rem;
+        }
+        #app-sidebar.sidebar-collapsed .nav-item i {
+            width: auto;
+        }
+        #app-sidebar.sidebar-collapsed .sidebar-logout-button {
+            width: 2.5rem;
+            height: 2.5rem;
+            margin-left: auto;
+            margin-right: auto;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #app-sidebar.sidebar-collapsed .sidebar-logout-button i {
+            margin-right: 0;
+        }
+        #sidebar-toggle-icon {
+            transition: transform 220ms ease;
+        }
+        #app-sidebar.sidebar-collapsed #sidebar-toggle-icon {
+            transform: rotate(180deg);
+        }
+        .nav-item {
+            position: relative;
+            border: 1px solid transparent;
+        }
+        .nav-item:hover {
+            border-color: rgba(148,163,184,.10);
+        }
+        .nav-item.active {
+            background: linear-gradient(135deg, rgba(37,99,235,.96), rgba(29,78,216,.92));
+            color: #fff;
+            border-color: rgba(96,165,250,.35);
+            box-shadow: 0 10px 24px rgba(37,99,235,.18);
+        }
+        .nav-item.active::before {
+            content: '';
+            position: absolute;
+            left: -.75rem;
+            top: 50%;
+            width: 3px;
+            height: 1.6rem;
+            border-radius: 999px;
+            background: #60a5fa;
+            transform: translateY(-50%);
+        }
+        .sidebar-section-label {
+            padding: .4rem .9rem .3rem;
+            font-size: .62rem;
+            font-weight: 800;
+            letter-spacing: .14em;
+            color: #64748b;
+        }
+        #app-header {
+            min-height: 4.75rem;
+            background: rgba(255,255,255,.94);
+            backdrop-filter: blur(12px);
+        }
+        #app-content {
+            scrollbar-gutter: stable;
+        }
+        #mobile-sidebar-backdrop {
+            display: none;
+        }
+        @media (max-width: 767px) {
+            #app-sidebar {
+                position: fixed;
+                inset: 0 auto 0 0;
+                z-index: 80;
+                width: min(17rem, 84vw);
+                min-width: min(17rem, 84vw);
+                transform: translateX(-105%);
+                box-shadow: 18px 0 50px rgba(15,23,42,.28);
+            }
+            #app-sidebar.sidebar-collapsed {
+                width: min(17rem, 84vw);
+                min-width: min(17rem, 84vw);
+            }
+            #app-sidebar.sidebar-mobile-open {
+                transform: translateX(0);
+            }
+            #app-sidebar .sidebar-brand-content,
+            #app-sidebar .sidebar-label,
+            #app-sidebar .sidebar-user-details,
+            #app-sidebar .sidebar-logout-label,
+            #app-sidebar .sidebar-section-label,
+            #app-sidebar.sidebar-collapsed .sidebar-brand-content,
+            #app-sidebar.sidebar-collapsed .sidebar-label,
+            #app-sidebar.sidebar-collapsed .sidebar-user-details,
+            #app-sidebar.sidebar-collapsed .sidebar-logout-label,
+            #app-sidebar.sidebar-collapsed .sidebar-section-label {
+                display: block;
+                opacity: 1;
+                max-width: 13rem;
+                pointer-events: auto;
+            }
+            #app-sidebar .sidebar-brand-content {
+                display: flex !important;
+            }
+            #app-sidebar.sidebar-collapsed .sidebar-brand-row,
+            #app-sidebar.sidebar-collapsed .sidebar-user-row,
+            #app-sidebar.sidebar-collapsed .nav-item {
+                justify-content: flex-start;
+            }
+            #app-sidebar.sidebar-collapsed .nav-item {
+                padding-left: 1rem;
+                padding-right: 1rem;
+            }
+            #app-sidebar.sidebar-collapsed .sidebar-footer {
+                padding-left: 1rem;
+                padding-right: 1rem;
+            }
+            #app-sidebar.sidebar-collapsed .sidebar-logout-button {
+                width: 100%;
+                height: auto;
+                margin: .75rem 0 0;
+                padding: .5rem .75rem;
+                display: block;
+            }
+            #app-sidebar.sidebar-collapsed .sidebar-logout-button i {
+                margin-right: .25rem;
+            }
+            #mobile-sidebar-backdrop {
+                position: fixed;
+                inset: 0;
+                z-index: 70;
+                background: rgba(15,23,42,.48);
+                backdrop-filter: blur(2px);
+            }
+            #mobile-sidebar-backdrop.is-visible {
+                display: block;
+            }
+            #app-header {
+                min-height: 4.25rem;
+                padding-left: 1rem;
+                padding-right: 1rem;
+            }
+            #app-content {
+                padding: 1rem;
+            }
+        }
+
+        /* =========================
+           Maintenance selector
+           ========================= */
+
+        #form-selector,
+        #user-maintenance-selector {
+            min-width: 330px;
+            min-height: 42px;
+            padding: 9px 38px 9px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background-color: #f8fafc;
+            color: #0f172a;
+            font-weight: 600;
+            line-height: 1.25rem;
+            cursor: pointer;
+        }
+        #form-selector:focus,
+        #user-maintenance-selector:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+            background-color: #fff;
+        }
+        #form-selector optgroup,
+        #user-maintenance-selector optgroup {
+            font-weight: 700;
+            color: #334155;
+        }
+        #form-selector option,
+        #user-maintenance-selector option {
+            font-weight: 400;
+            color: #0f172a;
+        }
+        @media (max-width: 640px) {
+            #form-selector,
+            #user-maintenance-selector {
+                width: 100%;
+                min-width: 0;
+            }
+        }
+
+    </style>
+
+</head>
+
+<body class="h-screen overflow-hidden text-slate-800 antialiased">
+    <div id="app-container" class="flex h-screen">
+
+        <aside id="app-sidebar" class="flex flex-col text-white shadow-2xl z-20" aria-label="Main navigation">
+            <div class="sidebar-brand-row h-20 flex items-center justify-between gap-2 px-5 border-b border-slate-800/80">
+                <div class="sidebar-brand-content flex items-center gap-3 min-w-0">
+                    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm ring-1 ring-white/10">
+                        <img src="Systems%20Main%20Folder/assets/Logo.png" class="h-8 w-8 object-contain" alt="TESDA Logo">
+                    </div>
+                    <div class="min-w-0">
+                        <span class="block font-extrabold text-sm tracking-wide text-white">TESDA ITSM</span>
+                        <span class="block text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">Albay Provincial Office</span>
+                    </div>
+                </div>
+                <button type="button"
+                        id="sidebar-toggle"
+                        onclick="toggleSidebar()"
+                        class="hidden md:flex w-8 h-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition"
+                        aria-label="Collapse sidebar"
+                        aria-expanded="true"
+                        title="Collapse sidebar">
+                    <i id="sidebar-toggle-icon" class="fa-solid fa-angles-left"></i>
+                </button>
+            </div>
+
+            <nav class="flex-1 overflow-y-auto py-5 px-3">
+                <p class="sidebar-section-label">WORKSPACE</p>
+                <div class="space-y-1">
+                    <button onclick="router.load('dashboard')" id="nav-dashboard" title="Dashboard"
+                            class="nav-item w-full flex items-center gap-3 px-4 py-2.5 text-sm font-semibold rounded-xl transition text-slate-400 hover:text-white hover:bg-white/[0.06]">
+                        <i class="fa-solid fa-gauge-high w-5 shrink-0 text-center"></i>
+                        <span class="sidebar-label">Dashboard</span>
+                    </button>
+                    <button onclick="router.load('tickets')" id="nav-tickets" title="Incident Console"
+                            class="nav-item w-full flex items-center gap-3 px-4 py-2.5 text-sm font-semibold rounded-xl transition text-slate-400 hover:text-white hover:bg-white/[0.06]">
+                        <i class="fa-solid fa-list-check w-5 shrink-0 text-center"></i>
+                        <span class="sidebar-label">Incident Console</span>
+                    </button>
+                    <button onclick="router.load('assets')" id="nav-assets" title="AIMS Assets"
+                            class="nav-item w-full flex items-center gap-3 px-4 py-2.5 text-sm font-semibold rounded-xl transition text-slate-400 hover:text-white hover:bg-white/[0.06]">
+                        <i class="fa-solid fa-cubes-stacked w-5 shrink-0 text-center"></i>
+                        <span class="sidebar-label">AIMS Assets</span>
+                    </button>
+                </div>
+                <div class="my-5 border-t border-slate-800"></div>
+                <p class="sidebar-section-label">OPERATIONS</p>
+                <div class="space-y-1">
+                    <button onclick="router.load('maintenance')" id="nav-maintenance" title="Maintenance Plan"
+                            class="nav-item w-full flex items-center gap-3 px-4 py-2.5 text-sm font-semibold rounded-xl transition text-slate-400 hover:text-white hover:bg-white/[0.06]">
+                        <i class="fa-solid fa-calendar-check w-5 shrink-0 text-center"></i>
+                        <span class="sidebar-label">Maintenance Plan</span>
+                    </button>
+                    <button onclick="router.load('gpmp_monitoring')" id="nav-gpmp_monitoring" title="GPMP Monitoring"
+                            class="nav-item w-full flex items-center gap-3 px-4 py-2.5 text-sm font-semibold rounded-xl transition text-slate-400 hover:text-white hover:bg-white/[0.06]">
+                        <i class="fa-solid fa-chart-line w-5 shrink-0 text-center"></i>
+                        <span class="sidebar-label">GPMP Monitoring</span>
+                    </button>
+                    <button onclick="router.load('repair_history')" id="nav-repair_history" title="Repair History"
+                            class="nav-item w-full flex items-center gap-3 px-4 py-2.5 text-sm font-semibold rounded-xl transition text-slate-400 hover:text-white hover:bg-white/[0.06]">
+                        <i class="fa-solid fa-clock-rotate-left w-5 shrink-0 text-center"></i>
+                        <span class="sidebar-label">Repair History</span>
+                    </button>
+                    <button onclick="router.load('audit_trail')" id="nav-audit_trail" title="Audit Trail"
+                            class="nav-item w-full flex items-center gap-3 px-4 py-2.5 text-sm font-semibold rounded-xl transition text-slate-400 hover:text-white hover:bg-white/[0.06]">
+                        <i class="fa-solid fa-shield-halved w-5 shrink-0 text-center"></i>
+                        <span class="sidebar-label">Audit Trail</span>
+                    </button>
+                </div>
+
+            </nav>
+            <div class="sidebar-footer p-4 border-t border-slate-800 bg-black/10">
+                <div class="sidebar-user-row flex items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.04] p-3">
+                    <div class="w-9 h-9 shrink-0 rounded-xl bg-blue-600 flex items-center justify-center text-xs font-extrabold shadow-lg shadow-blue-950/30"
+                         id="user-avatar">A</div>
+                    <div class="sidebar-user-details min-w-0 overflow-hidden">
+                        <p id="user-display-name" class="text-sm font-bold truncate text-white">Admin</p>
+                        <p id="user-display-role" class="text-[11px] text-blue-300 font-semibold">IT Focal</p>
+                    </div>
+                </div>
+                <button onclick="logout()" title="Logout"
+                        class="sidebar-logout-button mt-3 w-full border border-red-500/20 bg-red-500/10 hover:bg-red-500 text-red-300 hover:text-white text-xs py-2.5 rounded-xl font-bold transition">
+                    <i class="fa-solid fa-arrow-right-from-bracket mr-1"></i>
+                    <span class="sidebar-logout-label">Logout</span>
+                </button>
+            </div>
+        </aside>
+        <div id="mobile-sidebar-backdrop" onclick="closeMobileSidebar()" aria-hidden="true"></div>
+        <main class="flex-1 min-w-0 flex flex-col relative overflow-hidden bg-slate-50">
+            <header id="app-header" class="border-b border-slate-200 flex items-center justify-between gap-4 px-5 md:px-8 shadow-sm z-10">
+                <div class="flex min-w-0 items-center gap-3">
+                    <button type="button"
+                            id="mobile-menu-button"
+                            onclick="toggleSidebar()"
+                            class="md:hidden flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50"
+                            aria-label="Open navigation menu"
+                            aria-expanded="false">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h1 id="page-title" class="truncate text-lg md:text-xl font-extrabold tracking-tight text-slate-900">Executive Dashboard</h1>
+                        </div>
+                        <p class="mt-0.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+                            <i class="fa-solid fa-user-shield text-blue-500"></i>
+                            IT Focal Session
+                        </p>
+                    </div>
+                </div>
+                <div class="flex shrink-0 items-center gap-2 md:gap-3">
+                    <div id="loader"
+                         class="hidden items-center rounded-full border border-blue-100 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700 shadow-sm">
+                        <i class="fa-solid fa-circle-notch fa-spin mr-2"></i>
+                        <span class="hidden sm:inline">Syncing Database...</span>
+                        <span class="sm:hidden">Syncing...</span>
+                    </div><div id="admin-repair-notification-wrap" class="relative">
+<button type="button" id="admin-repair-notification" onclick="openAdminRepairNotifications(event)" title="Repair request notifications" aria-label="Repair request notifications" aria-expanded="false" class="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600">
+<i class="fa-regular fa-bell text-sm"></i>
+<span id="admin-repair-notification-count" class="hidden absolute -right-1 -top-1 min-w-[18px] h-[18px] items-center justify-center rounded-full bg-red-600 px-1 text-[9px] font-extrabold leading-none text-white ring-2 ring-white">0</span>
+</button>
+<div id="admin-repair-notification-panel" class="hidden absolute right-0 top-11 z-[120] w-[360px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
+<div class="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-3">
+<div><p class="text-sm font-bold text-slate-800">Repair Requests</p><p id="admin-repair-notification-summary" class="mt-0.5 text-[11px] text-slate-500">No requests awaiting inspection</p></div>
+<button type="button" onclick="closeAdminRepairNotifications()" class="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-200 hover:text-slate-600" aria-label="Close notifications"><i class="fa-solid fa-xmark"></i></button>
+</div>
+<div id="admin-repair-notification-list" class="max-h-[420px] overflow-y-auto p-2"><div class="py-8 text-center text-xs text-slate-400">No repair requests awaiting inspection.</div></div>
+</div>
+</div>
+                    <div id="header-session-badge"
+                         class="hidden sm:inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-600 shadow-sm">
+                        <span class="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,.12)]"></span>
+                        Admin
+                    </div>
+                </div>
+
+            </header>
+            <div id="app-content" class="flex-1 overflow-auto p-4 md:p-6 xl:p-8 fade-in"></div>
+
+        </main>
+    </div>
+    <div id="history-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[85vh] overflow-hidden flex flex-col scale-in">
+            <div class="p-5 border-b flex justify-between items-center bg-slate-50">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 bg-blue-600 text-white rounded-lg"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                    <h3 id="modal-title" class="text-lg font-bold text-slate-800">Asset History</h3>
+                </div>
+                <button onclick="views.closeHistoryModal()" class="text-slate-400 hover:text-slate-600 transition p-2"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <div id="modal-content" class="p-6 overflow-y-auto bg-white min-h-[300px]"></div>
+            <div class="p-4 border-t bg-slate-50 flex justify-end">
+                <button onclick="views.closeHistoryModal()" class="px-6 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg font-bold text-sm transition">Close History</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/core/config.js?v=20260917-new-database-2"></script>
+    <script src="js/core/api.js?v=data-accuracy"></script>
+    <script src="js/auth/authAdmin.js?v=route-restore"></script>
+    <script src="js/core/realtime.js?v=live-maintenance-sync"></script>
+    <script src="js/core/ui.js?v=latest-navigation"></script>
+    <script src="js/core/incidentPct.js?v=dashboard-pct"></script>
+    <script src="js/core/maintenanceCloud.js?v=it-section-check-all"></script>
+    <script src="js/core/maintenanceProgress.js?v=gpmp-worksheet-layout"></script>
+    <script src="js/maintenanceStructureManager.js?v=20261117-it-cloud-revision-pass252-specific-task"></script>
+    <script src="js/core/maintenanceStructureManager.js?v=20261119-housekeeping-menu-fix1"></script>
+    <script src="js/weekly/weeklyMonitoringAdmin.js?v=it-section-check-all"></script>
+    <script src="js/gpmp/gpmpYearlySummary.js?v=1"></script>
+    <script src="js/gpmp/gpmpPrint.js?v=individual-portrait"></script>
+    <script src="js/gpmp/monthlyMaintenanceAdmin.js?v=gpmp-portrait"></script>
+    <script src="js/it-equipment/itEquipmentMaintenanceAdmin.js"></script>
+    <script src="js/it-equipment/itEquipmentDailyShared.js?v=it-section-check-all"></script>
+    <script src="js/it-equipment/itEquipmentDailyAdmin.js?v=20261012-maintenance-stabilized-pass6-1"></script>
+    <script src="js/it-equipment/itEquipmentMonthlyShared.js?v=it-section-check-all"></script>
+    <script src="js/it-equipment/itEquipmentMonthlyAdmin.js"></script>
+    <script src="js/it-equipment/itEquipmentAnnualShared.js?v=it-section-check-all"></script>
+    <script src="js/it-equipment/itEquipmentAnnualAdmin.js"></script>
+    <script src="js/plumbing/plumbingScheduleShared.js?v=individual-portrait"></script>
+    <script src="js/plumbing/plumbingScheduleAdmin.js"></script>
+    <script src="js/vehicle/vehicleScheduleShared.js?v=vehicle-save-race-pass140"></script>
+    <script src="js/vehicle/vehicleScheduleAdmin.js?v=20260924-vehicle-plan-date-1"></script>
+    <script src="js/aircon/airconScheduleShared.js?v=individual-portrait"></script>
+    <script src="js/aircon/airconScheduleAdmin.js"></script>
+    <script src="js/generator/generatorScheduleShared.js?v=individual-portrait"></script>
+    <script src="js/generator/generatorScheduleAdmin.js"></script>
+    <script src="js/lighting/lightingScheduleShared.js?v=individual-portrait"></script>
+    <script src="js/lighting/lightingScheduleAdmin.js"></script>
+    <script src="js/housekeeping/housekeepingScheduleShared.js?v=individual-portrait"></script>
+    <script src="js/housekeeping/housekeepingScheduleAdmin.js?v=20260921-housekeeping-1"></script>
+
+    <!-- Custom editable Maintenance Plan modules -->
+
+    <script src="js/gpmp/buildingGroundsSchedule.js?v=individual-portrait"></script>
+    <script src="js/gpmp/biometricSchedule.js?v=individual-portrait"></script>
+    <script src="js/gpmp/wasteDisposalSchedule.js?v=individual-portrait"></script>
+    <script src="js/assets/assetManager.js?v=data-accuracy"></script>
+    <script>
+        window.addEventListener('DOMContentLoaded', function () {
+            console.log(
+                '[Admin AIMS] assetManager version:',
+                window.__ITSM_ASSET_MANAGER_VERSION__ || 'unknown'
+            );
+        });
+    </script>
+    <script src="js/audit/auditTrailAdmin.js?v=details-display"></script>
+    <script src="js/views/viewsAdmin.js?v=gpmp-daily-picker"></script>
+    <script src="js/core/router.js?v=route-restore"></script>
+    <script src="js/core/actions.js?v=data-accuracy"></script>
+    <script src="js/core/main.js?v=route-restore"></script>
+    <script>
+window._adminRepairNotifications=[];
+window._adminRepairNotificationReadIds=new Set();
+window._adminRepairNotificationReadStorageKey='itsm_admin_repair_notification_read_ids';
+window._escapeAdminNotificationHtml=function(value){
+    return String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+};
+window._loadAdminRepairNotificationReads=function(){
+    try{
+        const stored=JSON.parse(localStorage.getItem(window._adminRepairNotificationReadStorageKey)||'[]');
+        window._adminRepairNotificationReadIds=new Set(Array.isArray(stored)?stored.map(value=>String(value||'').trim()).filter(Boolean):[]);
+    }catch(error){
+        console.warn('Repair notification read state could not be loaded:',error);
+        window._adminRepairNotificationReadIds=new Set();
+    }
+    return window._adminRepairNotificationReadIds;
+};
+window._saveAdminRepairNotificationReads=function(){
+    try{
+        localStorage.setItem(
+            window._adminRepairNotificationReadStorageKey,
+            JSON.stringify(Array.from(window._adminRepairNotificationReadIds||[]))
+        );
+    }catch(error){
+        console.warn('Repair notification read state could not be saved:',error);
+    }
+};
+window._getAdminRepairNotificationTicketId=function(ticket){
+    return String(ticket?.id||ticket?.ticket_id||ticket?.ticketId||ticket?.request_id||'').trim();
+};
+window._isAdminRepairNotificationRead=function(ticket){
+    const id=window._getAdminRepairNotificationTicketId(ticket);
+    return Boolean(id&&window._adminRepairNotificationReadIds?.has(id));
+};
+window._refreshAdminRepairNotificationBadge=function(){
+    const records=Array.isArray(window._adminRepairNotifications)?window._adminRepairNotifications:[];
+    const unread=records.filter(ticket=>!window._isAdminRepairNotificationRead(ticket));
+    const badge=document.getElementById('admin-repair-notification-count');
+    const button=document.getElementById('admin-repair-notification');
+    if(badge){
+        badge.textContent=unread.length>99?'99+':String(unread.length);
+        badge.classList.toggle('hidden',unread.length===0);
+        badge.classList.toggle('inline-flex',unread.length>0);
+    }
+    if(button){
+        button.title=unread.length
+            ? `${unread.length} new repair request${unread.length===1?'':'s'} awaiting inspection`
+            : (records.length?'No unread repair requests':'No repair requests awaiting inspection');
+    }
+    return unread.length;
+};
+window.renderAdminRepairNotifications=function(){
+    const list=document.getElementById('admin-repair-notification-list');
+    const summary=document.getElementById('admin-repair-notification-summary');
+    if(!list)return;
+    const records=Array.isArray(window._adminRepairNotifications)?window._adminRepairNotifications:[];
+    const unreadCount=records.filter(ticket=>!window._isAdminRepairNotificationRead(ticket)).length;
+    if(summary){
+        summary.textContent=records.length
+            ? `${unreadCount} unread · ${records.length} awaiting inspection`
+            : 'No requests awaiting inspection';
+    }
+    if(!records.length){
+        list.innerHTML='<div class="py-8 text-center text-xs text-slate-400"><i class="fa-regular fa-bell-slash mb-2 block text-lg"></i>No repair requests awaiting inspection.</div>';
+        return;
+    }
+    const esc=window._escapeAdminNotificationHtml;
+    const formatDate=(value)=>{
+        if(!value)return 'No date';
+        const d=new Date(value);
+        return Number.isNaN(d.getTime())
+            ? esc(value)
+            : d.toLocaleString('en-PH',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true});
+    };
+    list.innerHTML=records.map(ticket=>{
+        const id=window._getAdminRepairNotificationTicketId(ticket)||'—';
+        const requester=ticket?.requested_by||ticket?.requestedBy||ticket?.requester||ticket?.name||'Unknown requester';
+        const asset=ticket?.asset_name||ticket?.assetName||ticket?.asset_id||ticket?.assetId||ticket?.asset||ticket?.property_no||'No asset';
+        const title=ticket?.title||ticket?.nature||ticket?.description||ticket?.desc||'Repair Request';
+        const priority=ticket?.priority||'Normal';
+        const created=ticket?.created||ticket?.created_at||ticket?.date||ticket?.request_date||'';
+        const isRead=window._isAdminRepairNotificationRead(ticket);
+        const encodedId=encodeURIComponent(id);
+        return `<button type="button"
+            data-ticket-id="${esc(encodedId)}"
+            onclick="openAdminRepairNotificationTicket(decodeURIComponent(this.dataset.ticketId))"
+            class="mb-2 block w-full rounded-lg border p-3 text-left transition last:mb-0 ${isRead?'border-slate-200 bg-slate-50 hover:bg-slate-100':'border-blue-200 bg-white shadow-sm hover:border-blue-300 hover:bg-blue-50/50'}">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <p class="font-mono text-[11px] font-bold text-blue-600">${esc(id)}</p>
+                        ${isRead
+                            ? '<span class="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-slate-400">Viewed</span>'
+                            : '<span class="rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-red-600">New</span>'}
+                    </div>
+                    <p class="mt-1 break-words text-sm font-semibold leading-5 text-slate-800">${esc(title)}</p>
+                </div>
+                <span class="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-700">${esc(priority)}</span>
+            </div>
+            <div class="mt-2 space-y-1 text-[11px] text-slate-500">
+                <p><i class="fa-regular fa-user mr-1.5 w-3 text-slate-400"></i>${esc(requester)}</p>
+                <p class="break-words"><i class="fa-solid fa-cube mr-1.5 w-3 text-slate-400"></i>${esc(asset)}</p>
+                <p><i class="fa-regular fa-clock mr-1.5 w-3 text-slate-400"></i>${formatDate(created)}</p>
+            </div>
+            <div class="mt-2 flex items-center justify-end gap-1 text-[10px] font-bold text-blue-600">
+                Open in Incident Console <i class="fa-solid fa-arrow-right"></i>
+            </div>
+        </button>`;
+    }).join('');
+};
+window.updateAdminRepairNotification=function(tickets){
+    const records=Array.isArray(tickets)?tickets:[];
+    const pending=records.filter(ticket=>String(ticket?.status||'').trim()==='Pending Inspection');
+    if(!(window._adminRepairNotificationReadIds instanceof Set)){
+        window._loadAdminRepairNotificationReads();
+    }
+    // Keep read IDs only while the request remains Pending Inspection.
+    // If a ticket leaves Pending Inspection and later returns, it becomes a new notification again.
+    const pendingIds=new Set(
+        pending.map(window._getAdminRepairNotificationTicketId).filter(Boolean)
+    );
+    window._adminRepairNotificationReadIds=new Set(
+        Array.from(window._adminRepairNotificationReadIds||[]).filter(id=>pendingIds.has(id))
+    );
+    window._saveAdminRepairNotificationReads();
+    window._adminRepairNotifications=pending.slice().sort((a,b)=>{
+        const ad=new Date(a?.created||a?.created_at||a?.date||a?.request_date||0).getTime();
+        const bd=new Date(b?.created||b?.created_at||b?.date||b?.request_date||0).getTime();
+        return (Number.isFinite(bd)?bd:0)-(Number.isFinite(ad)?ad:0);
+    });
+    const unreadCount=window._refreshAdminRepairNotificationBadge();
+    window.renderAdminRepairNotifications();
+    return unreadCount;
+};
+window.markAdminRepairNotificationRead=function(ticketId){
+    const id=String(ticketId||'').trim();
+    if(!id)return 0;
+    if(!(window._adminRepairNotificationReadIds instanceof Set)){
+        window._loadAdminRepairNotificationReads();
+    }
+    window._adminRepairNotificationReadIds.add(id);
+    window._saveAdminRepairNotificationReads();
+    const unreadCount=window._refreshAdminRepairNotificationBadge();
+    window.renderAdminRepairNotifications();
+    return unreadCount;
+};
+window.openAdminRepairNotificationTicket=async function(ticketId){
+    const id=String(ticketId||'').trim();
+    if(!id)return;
+    // Mark only the clicked request as read. The red badge updates immediately.
+    window.markAdminRepairNotificationRead(id);
+    window.closeAdminRepairNotifications();
+    // Route directly to the Incident Console and narrow the view to this repair request.
+    if(typeof views!=='undefined'&&views){
+        views._incidentSearchTerm=id;
+        views._incidentAssetFilter='All';
+        views._incidentStatusFilter='All';
+        views._incidentPriorityFilter='All';
+        views._incidentSlaFilter='All';
+    }
+    if(typeof router!=='undefined'&&typeof router.load==='function'){
+        try{
+            await Promise.resolve(router.load('tickets'));
+        }catch(error){
+            console.error('Unable to open Incident Console from notification:',error);
+            return;
+        }
+    }
+    // Bring the routed repair request into view after the Incident Console renders.
+    window.setTimeout(()=>{
+        const search=document.getElementById('incident-search');
+        if(search&&search.value!==id)search.value=id;
+        if(typeof views!=='undefined'&&typeof views.filterIncidentConsoleRows==='function'){
+            views._incidentSearchTerm=id;
+            views.filterIncidentConsoleRows();
+        }
+        const target=Array.from(document.querySelectorAll('#incident-list [data-incident-row="true"]'))
+            .find(row=>String(row.dataset.search||'').toLowerCase().includes(id.toLowerCase()));
+        if(target){
+            target.scrollIntoView({behavior:'smooth',block:'center'});
+            target.classList.add('ring-2','ring-blue-400','ring-offset-2');
+            window.setTimeout(()=>{
+                target.classList.remove('ring-2','ring-blue-400','ring-offset-2');
+            },1800);
+        }
+    },120);
+};
+window.openAdminRepairNotifications=function(event){
+    event?.stopPropagation?.();
+    const panel=document.getElementById('admin-repair-notification-panel');
+    const button=document.getElementById('admin-repair-notification');
+    if(!panel)return;
+    const willOpen=panel.classList.contains('hidden');
+    panel.classList.toggle('hidden',!willOpen);
+    button?.setAttribute('aria-expanded',String(willOpen));
+    if(willOpen)window.renderAdminRepairNotifications();
+};
+window.closeAdminRepairNotifications=function(){
+    document.getElementById('admin-repair-notification-panel')?.classList.add('hidden');
+    document.getElementById('admin-repair-notification')?.setAttribute('aria-expanded','false');
+};
+window._loadAdminRepairNotificationReads();
+document.addEventListener('click',(event)=>{
+    const wrap=document.getElementById('admin-repair-notification-wrap');
+    if(wrap&&!wrap.contains(event.target))window.closeAdminRepairNotifications();
+});
+</script>
+
+<script>
+        document.addEventListener('click', (event) => {
+            const navItem = event.target.closest('.nav-item');
+            if (!navItem) return;
+            document.querySelectorAll('.nav-item').forEach((button) => button.classList.remove('active'));
+            navItem.classList.add('active');
+            if (window.innerWidth < 768) {
+                window.closeMobileSidebar?.();
+            }
+        });
+        (function initializeAdminResponsiveSidebar() {
+            const STORAGE_KEY = 'itsm_admin_sidebar_collapsed';
+            function isMobile() {
+                return window.matchMedia('(max-width: 767px)').matches;
+            }
+            function getStoredState() {
+                try {
+                    return localStorage.getItem(STORAGE_KEY) === 'true';
+                } catch (error) {
+                    return false;
+                }
+            }
+            function storeState(collapsed) {
+                try {
+                    localStorage.setItem(STORAGE_KEY, String(collapsed));
+                } catch (error) {
+                    console.warn('Admin sidebar preference could not be saved.', error);
+                }
+            }
+            function updateMobileControls(open) {
+                const button = document.getElementById('mobile-menu-button');
+                const backdrop = document.getElementById('mobile-sidebar-backdrop');
+                if (button) {
+                    button.setAttribute('aria-expanded', String(open));
+                    button.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+                }
+                backdrop?.classList.toggle('is-visible', open);
+            }
+            function applyDesktopState(collapsed) {
+                const sidebar = document.getElementById('app-sidebar');
+                const toggle = document.getElementById('sidebar-toggle');
+                if (!sidebar) return;
+                sidebar.classList.toggle('sidebar-collapsed', collapsed);
+                if (toggle) {
+                    toggle.setAttribute('aria-expanded', String(!collapsed));
+                    toggle.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+                    toggle.title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+                }
+            }
+            function setMobileOpen(open) {
+                const sidebar = document.getElementById('app-sidebar');
+                if (!sidebar) return;
+                sidebar.classList.toggle('sidebar-mobile-open', open);
+                updateMobileControls(open);
+            }
+            window.closeMobileSidebar = function closeMobileSidebar() {
+                setMobileOpen(false);
+            };
+            window.toggleSidebar = function toggleSidebar() {
+                const sidebar = document.getElementById('app-sidebar');
+                if (!sidebar) return;
+                if (isMobile()) {
+                    setMobileOpen(!sidebar.classList.contains('sidebar-mobile-open'));
+                    return;
+                }
+                const collapsed = !sidebar.classList.contains('sidebar-collapsed');
+                applyDesktopState(collapsed);
+                storeState(collapsed);
+            };
+            function syncForViewport() {
+                const sidebar = document.getElementById('app-sidebar');
+                if (!sidebar) return;
+                if (isMobile()) {
+                    sidebar.classList.remove('sidebar-collapsed');
+                    setMobileOpen(false);
+                } else {
+                    sidebar.classList.remove('sidebar-mobile-open');
+                    updateMobileControls(false);
+                    applyDesktopState(getStoredState());
+                }
+            }
+            window.addEventListener('resize', syncForViewport);
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && isMobile()) setMobileOpen(false);
+            });
+            syncForViewport();
+        })();
+
+    </script>
+
+    <script>
+
+        /**
+         * Organizes the Maintenance Plan selector used by the Admin view.
+         * This works even when some maintenance modules add their own option later.
+         */
+
+        (function initializeMaintenanceSelectorOrganizer() {
+            const CATEGORY_RULES = [
+                {
+                    label: 'IT EQUIPMENT MONITORING',
+                    order: [
+                        'IT Daily Monitoring',
+                        'Weekly IT Monitoring',
+                        'IT Monthly Checklist',
+                        'IT Equipment Monthly',
+                        'IT Annual Monitoring',
+                        'IT Equipment Annual'
+                    ]
+                },
+                {
+                    label: 'EQUIPMENT / MECHANICAL MAINTENANCE',
+                    order: [
+                        'Vehicle Maintenance Plan',
+                        'Aircon PM Schedule',
+                        'Generator PM Schedule',
+                        'Lighting PM Schedule',
+                        'Plumbing PM Schedule'
+                    ]
+                },
+                {
+                    label: 'GENERAL / FACILITY MAINTENANCE',
+                    order: [
+                        'GPMP Master Record',
+                        'General Preventive Plan (GPMP)',
+                        'Building & Grounds Preventive Maintenance',
+                        'Housekeeping Maintenance Schedule',
+                        'Biometric Preventive Maintenance',
+                        'Waste Disposal Maintenance'
+                    ]
+                }
+            ];
+            let organizing = false;
+            let organizeTimer = null;
+            function normalizedLabel(option) {
+                return String(option?.textContent || '').trim();
+            }
+            function categoryIndex(label) {
+                for (let index = 0; index < CATEGORY_RULES.length; index += 1) {
+                    if (CATEGORY_RULES[index].order.includes(label)) return index;
+                }
+                return CATEGORY_RULES.length;
+            }
+            function itemIndex(label, category) {
+                const index = category.order.indexOf(label);
+                return index === -1 ? Number.MAX_SAFE_INTEGER : index;
+            }
+            function organizeSelect(select) {
+                if (!(select instanceof HTMLSelectElement) || organizing) return;
+                const currentOptions = Array.from(select.querySelectorAll('option'));
+                if (!currentOptions.length) return;
+                // Only touch the Maintenance Plan selectors.
+                const labels = currentOptions.map(normalizedLabel);
+                const isMaintenanceSelector =
+                    select.id === 'form-selector' ||
+                    select.id === 'user-maintenance-selector' ||
+                    labels.includes('Weekly IT Monitoring') ||
+                    labels.includes('IT Daily Monitoring');
+                if (!isMaintenanceSelector) return;
+                const selectedValue = select.value;
+                const optionData = currentOptions.map((option, originalIndex) => ({
+                    value: option.value,
+                    label: normalizedLabel(option),
+                    disabled: option.disabled,
+                    originalIndex
+                }));
+                optionData.sort((a, b) => {
+                    const categoryA = categoryIndex(a.label);
+                    const categoryB = categoryIndex(b.label);
+                    if (categoryA !== categoryB) return categoryA - categoryB;
+                    if (categoryA < CATEGORY_RULES.length) {
+                        const rule = CATEGORY_RULES[categoryA];
+                        const itemA = itemIndex(a.label, rule);
+                        const itemB = itemIndex(b.label, rule);
+                        if (itemA !== itemB) return itemA - itemB;
+                    }
+                    return a.originalIndex - b.originalIndex;
+                });
+                organizing = true;
+                try {
+                    select.replaceChildren();
+                    CATEGORY_RULES.forEach((rule, category) => {
+                        const items = optionData.filter(item => categoryIndex(item.label) === category);
+                        if (!items.length) return;
+                        const group = document.createElement('optgroup');
+                        group.label = rule.label;
+                        items.forEach(item => {
+                            const option = document.createElement('option');
+                            option.value = item.value;
+                            option.textContent = item.label;
+                            option.disabled = item.disabled;
+                            group.appendChild(option);
+                        });
+                        select.appendChild(group);
+                    });
+                    const otherItems = optionData.filter(item => categoryIndex(item.label) === CATEGORY_RULES.length);
+                    if (otherItems.length) {
+                        const otherGroup = document.createElement('optgroup');
+                        otherGroup.label = 'OTHER MAINTENANCE FORMS';
+                        otherItems.forEach(item => {
+                            const option = document.createElement('option');
+                            option.value = item.value;
+                            option.textContent = item.label;
+                            option.disabled = item.disabled;
+                            otherGroup.appendChild(option);
+                        });
+                        select.appendChild(otherGroup);
+                    }
+                    if (Array.from(select.options).some(option => option.value === selectedValue)) {
+                        select.value = selectedValue;
+                    }
+                    select.setAttribute('aria-label', 'Select maintenance form');
+                    select.title = 'Select a maintenance form';
+                    select.dataset.maintenanceOrganized = 'true';
+                } finally {
+                    organizing = false;
+                }
+            }
+            function organizeVisibleSelectors() {
+                document.querySelectorAll('#form-selector, #user-maintenance-selector').forEach(organizeSelect);
+            }
+            function scheduleOrganize() {
+                clearTimeout(organizeTimer);
+                organizeTimer = setTimeout(organizeVisibleSelectors, 40);
+            }
+            const observer = new MutationObserver(() => {
+                if (!organizing) scheduleOrganize();
+            });
+            observer.observe(document.documentElement, {
+                childList: true,
+                subtree: true
+            });
+            document.addEventListener('DOMContentLoaded', scheduleOrganize);
+            window.addEventListener('load', scheduleOrganize);
+            // Expose for maintenance modules that dynamically append options.
+            window.organizeMaintenanceSelectors = scheduleOrganize;
+        })();
+    </script>
+    <script>
+        window.addEventListener('load', () => {
+            if (typeof ui !== 'undefined' && typeof ui.ensureFoundation === 'function') {
+                ui.ensureFoundation();
+            }
+        });
+    </script>
+</body>
+</html>
+
+
+
+
