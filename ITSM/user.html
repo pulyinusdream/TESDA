@@ -1,0 +1,944 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self'">
+    <script>
+        // The existing Windows shortcut points here, even when a User session is cached.
+        if (new URLSearchParams(location.search).get('startupMaintenance') === '1') {
+            location.replace('index.html?startupMaintenance=1');
+        }
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TESDA-ALBAY ITSM - User</title>
+    <link rel="icon" type="image/png" href="Systems%20Main%20Folder/assets/Logo.png">
+    <link href="css/tailwind.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="css/style.css" rel="stylesheet">
+    <link href="css/dashboard.css?v=dashboard-pct" rel="stylesheet">
+    <style>
+    body {
+    font-family: 'Inter', sans-serif;
+    background: #f8fafc;
+    }
+    .fade-in { animation: fadeIn 0.22s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* =========================
+    Application shell
+    ========================= */
+    
+    #app-container {
+    background: #f8fafc;
+    }
+    #app-sidebar {
+    width: 17rem;
+    min-width: 17rem;
+    background:
+    radial-gradient(circle at top left, rgba(37,99,235,.16), transparent 26%),
+    linear-gradient(180deg, #0f172a 0%, #111827 100%);
+    transition:
+    width 220ms ease,
+    min-width 220ms ease,
+    transform 220ms ease;
+    }
+    #app-sidebar .sidebar-brand-content,
+    #app-sidebar .sidebar-label,
+    #app-sidebar .sidebar-user-details,
+    #app-sidebar .sidebar-logout-label,
+    #app-sidebar .sidebar-section-label {
+    opacity: 1;
+    max-width: 13rem;
+    white-space: nowrap;
+    overflow: hidden;
+    transition: opacity 150ms ease, max-width 220ms ease;
+    }
+    #app-sidebar.sidebar-collapsed {
+    width: 5rem;
+    min-width: 5rem;
+    }
+    #app-sidebar.sidebar-collapsed .sidebar-brand-content,
+    #app-sidebar.sidebar-collapsed .sidebar-label,
+    #app-sidebar.sidebar-collapsed .sidebar-user-details,
+    #app-sidebar.sidebar-collapsed .sidebar-logout-label,
+    #app-sidebar.sidebar-collapsed .sidebar-section-label {
+    opacity: 0;
+    max-width: 0;
+    pointer-events: none;
+    }
+    #app-sidebar.sidebar-collapsed .sidebar-brand-content {
+    display: none;
+    }
+    #app-sidebar.sidebar-collapsed .sidebar-brand-row,
+    #app-sidebar.sidebar-collapsed .sidebar-user-row,
+    #app-sidebar.sidebar-collapsed .nav-item {
+    justify-content: center;
+    }
+    #app-sidebar.sidebar-collapsed .sidebar-brand-row,
+    #app-sidebar.sidebar-collapsed .sidebar-footer {
+    padding-left: .75rem;
+    padding-right: .75rem;
+    }
+    #app-sidebar.sidebar-collapsed .nav-item {
+    padding-left: .75rem;
+    padding-right: .75rem;
+    }
+    #app-sidebar.sidebar-collapsed .nav-item i {
+    width: auto;
+    }
+    #app-sidebar.sidebar-collapsed .sidebar-logout-button {
+    width: 2.5rem;
+    height: 2.5rem;
+    margin-left: auto;
+    margin-right: auto;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    }
+    #app-sidebar.sidebar-collapsed .sidebar-logout-button i {
+    margin-right: 0;
+    }
+    #sidebar-toggle-icon {
+    transition: transform 220ms ease;
+    }
+    #app-sidebar.sidebar-collapsed #sidebar-toggle-icon {
+    transform: rotate(180deg);
+    }
+    .nav-item {
+    position: relative;
+    border: 1px solid transparent;
+    }
+    .nav-item:hover {
+    border-color: rgba(148,163,184,.10);
+    }
+    .nav-item.active {
+    background: linear-gradient(135deg, rgba(37,99,235,.96), rgba(29,78,216,.92));
+    color: #fff;
+    border-color: rgba(96,165,250,.35);
+    box-shadow: 0 10px 24px rgba(37,99,235,.18);
+    }
+    .nav-item.active::before {
+    content: '';
+    position: absolute;
+    left: -.75rem;
+    top: 50%;
+    width: 3px;
+    height: 1.6rem;
+    border-radius: 999px;
+    background: #60a5fa;
+    transform: translateY(-50%);
+    }
+    .sidebar-section-label {
+    padding: .4rem .9rem .3rem;
+    font-size: .62rem;
+    font-weight: 800;
+    letter-spacing: .14em;
+    color: #64748b;
+    }
+    #app-header {
+    min-height: 4.75rem;
+    background: rgba(255,255,255,.94);
+    backdrop-filter: blur(12px);
+    }
+    #app-content {
+    scrollbar-gutter: stable;
+    }
+    #mobile-sidebar-backdrop {
+    display: none;
+    }
+    @media (max-width: 767px) {
+    #app-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 80;
+    width: min(17rem, 84vw);
+    min-width: min(17rem, 84vw);
+    transform: translateX(-105%);
+    box-shadow: 18px 0 50px rgba(15,23,42,.28);
+    }
+    #app-sidebar.sidebar-collapsed {
+    width: min(17rem, 84vw);
+    min-width: min(17rem, 84vw);
+    }
+    #app-sidebar.sidebar-mobile-open {
+    transform: translateX(0);
+    }
+    #app-sidebar .sidebar-brand-content,
+    #app-sidebar .sidebar-label,
+    #app-sidebar .sidebar-user-details,
+    #app-sidebar .sidebar-logout-label,
+    #app-sidebar .sidebar-section-label,
+    #app-sidebar.sidebar-collapsed .sidebar-brand-content,
+    #app-sidebar.sidebar-collapsed .sidebar-label,
+    #app-sidebar.sidebar-collapsed .sidebar-user-details,
+    #app-sidebar.sidebar-collapsed .sidebar-logout-label,
+    #app-sidebar.sidebar-collapsed .sidebar-section-label {
+    display: block;
+    opacity: 1;
+    max-width: 13rem;
+    pointer-events: auto;
+    }
+    #app-sidebar .sidebar-brand-content {
+    display: flex !important;
+    }
+    #app-sidebar.sidebar-collapsed .sidebar-brand-row,
+    #app-sidebar.sidebar-collapsed .sidebar-user-row,
+    #app-sidebar.sidebar-collapsed .nav-item {
+    justify-content: flex-start;
+    }
+    #app-sidebar.sidebar-collapsed .nav-item {
+    padding-left: 1rem;
+    padding-right: 1rem;
+    }
+    #app-sidebar.sidebar-collapsed .sidebar-footer {
+    padding-left: 1rem;
+    padding-right: 1rem;
+    }
+    #app-sidebar.sidebar-collapsed .sidebar-logout-button {
+    width: 100%;
+    height: auto;
+    margin: .75rem 0 0;
+    padding: .5rem .75rem;
+    display: block;
+    }
+    #app-sidebar.sidebar-collapsed .sidebar-logout-button i {
+    margin-right: .25rem;
+    }
+    #mobile-sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    background: rgba(15,23,42,.48);
+    backdrop-filter: blur(2px);
+    }
+    #mobile-sidebar-backdrop.is-visible {
+    display: block;
+    }
+    #app-header {
+    min-height: 4.25rem;
+    padding-left: 1rem;
+    padding-right: 1rem;
+    }
+    #app-content {
+    padding: 1rem;
+    }
+    }
+    /* =========================
+    Maintenance selector
+    ========================= */
+    #form-selector,
+    #user-maintenance-selector {
+    min-width: 330px;
+    min-height: 42px;
+    padding: 9px 38px 9px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background-color: #f8fafc;
+    color: #0f172a;
+    font-weight: 600;
+    line-height: 1.25rem;
+    cursor: pointer;
+    }
+    #form-selector:focus,
+    #user-maintenance-selector:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+    background-color: #fff;
+    }
+    #form-selector optgroup,
+    #user-maintenance-selector optgroup {
+    font-weight: 700;
+    color: #334155;
+    }
+    #form-selector option,
+    #user-maintenance-selector option {
+    font-weight: 400;
+    color: #0f172a;
+    }
+    .user-peripheral-jump {
+    display: inline-flex;
+    width: fit-content;
+    min-height: 40px;
+    align-items: center;
+    gap: .5rem;
+    border-radius: .5rem;
+    background: #166534;
+    color: #fff;
+    padding: .5rem .75rem;
+    font-size: .75rem;
+    font-weight: 700;
+    }
+    .user-peripheral-jump:hover {
+    background: #14532d;
+    }
+    .user-peripheral-jump:focus-visible,
+    [data-user-peripheral-heading]:focus-visible {
+    outline: 2px solid #166534;
+    outline-offset: 2px;
+    }
+    #user-maintenance-mount-point:not(:has([data-user-peripheral-heading])) .user-peripheral-jump {
+    display: none;
+    }
+    @media screen {
+    #app-content #user-maintenance-mount-point :is(
+        .daily-user-action-row, .weekly-user-action-row,
+        .monthly-user-action-row, .annual-user-action-row
+    ) > td {
+    background: #f0fdfa !important;
+    border-block-color: #99f6e4 !important;
+    }
+    #app-content #user-maintenance-mount-point :is(
+        .daily-user-action-row, .weekly-user-action-row,
+        .monthly-user-action-row, .annual-user-action-row
+    ):hover > td {
+    background: #ccfbf1 !important;
+    }
+    #user-maintenance-mount-point tr:has(> [data-user-peripheral-heading]) {
+    scroll-margin-block-start: 1rem;
+    }
+    #app-content #user-maintenance-mount-point tr > td[data-user-peripheral-heading][tabindex] {
+    background: #ccfbf1 !important;
+    color: #115e59;
+    box-shadow: inset 4px 0 0 #5eead4;
+    }
+    #app-content #user-maintenance-mount-point [data-user-peripheral-heading] :is(span, textarea[readonly]) {
+    color: #115e59 !important;
+    }
+    }
+    @media (max-width: 640px) {
+    .user-peripheral-jump {
+    grid-column: 2;
+    }
+    #form-selector,
+    #user-maintenance-selector {
+    width: 100%;
+    min-width: 0;
+    }
+    }
+
+    #repair-request-page {
+        width: 100%;
+        max-width: 50rem;
+        margin: 0 auto 1rem;
+    }
+
+    #repair-request-page .repair-request-body {
+        display: grid;
+        gap: 1.125rem;
+        padding: clamp(1rem, 3vw, 1.5rem);
+    }
+
+    #repair-request-page .repair-request-section {
+        display: grid;
+        gap: 0.625rem;
+        min-width: 0;
+    }
+
+    #repair-request-page .repair-request-fields {
+        display: grid;
+        gap: 0.75rem;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #repair-request-page .repair-request-fields > div,
+    #repair-request-page .asset-picker-search {
+        min-width: 0;
+    }
+
+    #repair-request-page .repair-request-optional {
+        min-width: 0;
+        padding: 0.625rem 0.75rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.625rem;
+        background: #f8fafc;
+    }
+
+    #repair-request-page .repair-request-optional > summary {
+        cursor: pointer;
+        color: #334155;
+        font-size: 0.8125rem;
+        font-weight: 650;
+    }
+
+    #repair-request-page .repair-request-footer {
+        padding-inline: clamp(1rem, 3vw, 1.5rem);
+    }
+
+    @media (min-width: 640px) {
+        #repair-request-page .repair-request-fields {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        #repair-request-page .repair-request-equipment {
+            grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+        }
+    }
+
+    </style>
+</head>
+<body class="h-screen overflow-hidden text-slate-800 antialiased">
+    <!-- Main Application Container -->
+    <div id="app-container" class="flex h-screen">
+    <aside id="app-sidebar" class="flex flex-col text-white shadow-2xl z-20" aria-label="Main navigation">
+    <div class="sidebar-brand-row h-20 flex items-center justify-between gap-2 px-5 border-b border-slate-800/80">
+    <div class="sidebar-brand-content flex items-center gap-3 min-w-0">
+    <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white shadow-sm ring-1 ring-white/10">
+    <img src="Systems%20Main%20Folder/assets/Logo.png" class="h-8 w-8 object-contain" alt="TESDA Logo">
+    </div>
+    <div class="min-w-0">
+    <span class="block font-extrabold text-sm tracking-wide text-white">TESDA ITSM</span>
+    <span class="block text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">Albay Provincial Office</span>
+    </div>
+    </div>
+    <button type="button"
+    id="sidebar-toggle"
+    onclick="toggleSidebar()"
+    class="hidden md:flex w-8 h-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition"
+    aria-label="Collapse sidebar"
+    aria-expanded="true"
+    title="Collapse sidebar">
+    <i id="sidebar-toggle-icon" class="fa-solid fa-angles-left"></i>
+    </button>
+    </div>
+    <nav class="flex-1 overflow-y-auto py-5 px-3">
+    <p class="sidebar-section-label">WORKSPACE</p>
+    <div class="space-y-1">
+    <button onclick="router.load('dashboard')" id="nav-dashboard" title="Dashboard"
+    class="nav-item w-full flex items-center gap-3 px-4 py-2.5 text-sm font-semibold rounded-xl transition text-slate-400 hover:text-white hover:bg-white/[0.06]">
+    <i class="fa-solid fa-gauge-high w-5 shrink-0 text-center"></i>
+    <span class="sidebar-label">Dashboard</span>
+    </button>
+    <button onclick="router.load('tickets')" id="nav-tickets" title="Incident Console"
+    class="nav-item w-full flex items-center gap-3 px-4 py-2.5 text-sm font-semibold rounded-xl transition text-slate-400 hover:text-white hover:bg-white/[0.06]">
+    <i class="fa-solid fa-list-check w-5 shrink-0 text-center"></i>
+    <span class="sidebar-label">Incident Console</span>
+    </button>
+    <button onclick="router.load('assets')" id="nav-assets" title="AIMS Assets"
+    class="nav-item w-full flex items-center gap-3 px-4 py-2.5 text-sm font-semibold rounded-xl transition text-slate-400 hover:text-white hover:bg-white/[0.06]">
+    <i class="fa-solid fa-cubes-stacked w-5 shrink-0 text-center"></i>
+    <span class="sidebar-label">AIMS Assets</span>
+    </button>
+    </div>
+    <div class="my-5 border-t border-slate-800"></div>
+    <p class="sidebar-section-label">OPERATIONS</p>
+    <div class="space-y-1">
+    <button onclick="router.load('maintenance')" id="nav-maintenance" title="Maintenance Plan"
+    class="nav-item w-full flex items-center gap-3 px-4 py-2.5 text-sm font-semibold rounded-xl transition text-slate-400 hover:text-white hover:bg-white/[0.06]">
+    <i class="fa-solid fa-calendar-check w-5 shrink-0 text-center"></i>
+    <span class="sidebar-label">Maintenance Plan</span>
+    </button>
+    <button onclick="router.load('request-repair')" id="nav-request-repair" title="Request Repair"
+    class="nav-item w-full flex items-center gap-3 px-4 py-2.5 text-sm font-semibold rounded-xl transition text-slate-400 hover:text-white hover:bg-white/[0.06]">
+    <i class="fa-solid fa-screwdriver-wrench w-5 shrink-0 text-center"></i>
+    <span class="sidebar-label">Request Repair</span>
+    </button>
+    <button onclick="router.load('repair_history')" id="nav-repair_history" title="Repair History"
+    class="nav-item w-full flex items-center gap-3 px-4 py-2.5 text-sm font-semibold rounded-xl transition text-slate-400 hover:text-white hover:bg-white/[0.06]">
+    <i class="fa-solid fa-clock-rotate-left w-5 shrink-0 text-center"></i>
+    <span class="sidebar-label">Repair History</span>
+    </button>
+    </div>
+    </nav>
+    <div class="sidebar-footer p-4 border-t border-slate-800 bg-black/10">
+    <div class="sidebar-user-row flex items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.04] p-3">
+    <div class="w-9 h-9 shrink-0 rounded-xl bg-blue-600 flex items-center justify-center text-xs font-extrabold shadow-lg shadow-blue-950/30"
+    id="user-avatar">U</div>
+    <div class="sidebar-user-details min-w-0 overflow-hidden">
+    <p id="user-display-name" class="text-sm font-bold truncate text-white">User</p>
+    <p id="user-display-role" class="text-[11px] text-blue-300 font-semibold">Staff</p>
+    </div>
+    </div>
+    <button onclick="logout()" title="Logout"
+    class="sidebar-logout-button mt-3 w-full border border-red-500/20 bg-red-500/10 hover:bg-red-500 text-red-300 hover:text-white text-xs py-2.5 rounded-xl font-bold transition">
+    <i class="fa-solid fa-arrow-right-from-bracket mr-1"></i>
+    <span class="sidebar-logout-label">Logout</span>
+    </button>
+    </div>
+    </aside>
+    <div id="mobile-sidebar-backdrop" onclick="closeMobileSidebar()" aria-hidden="true"></div>
+    <main class="flex-1 min-w-0 flex flex-col relative overflow-hidden bg-slate-50">
+    <header id="app-header" class="border-b border-slate-200 flex items-center justify-between gap-4 px-5 md:px-8 shadow-sm z-10">
+    <div class="flex min-w-0 items-center gap-3">
+    <button type="button"
+    id="mobile-menu-button"
+    onclick="toggleSidebar()"
+    class="md:hidden flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:bg-slate-50"
+    aria-label="Open navigation menu"
+    aria-expanded="false">
+    <i class="fa-solid fa-bars"></i>
+    </button>
+    <div class="min-w-0">
+    <h1 id="page-title" class="truncate text-lg md:text-xl font-extrabold tracking-tight text-slate-900">Executive Dashboard</h1>
+    <p class="mt-0.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+    <i class="fa-solid fa-user text-blue-500"></i>
+    Staff Workspace
+    </p>
+    </div>
+    </div>
+    <div class="flex shrink-0 items-center gap-2 md:gap-3">
+    <div id="loader"
+    class="hidden items-center rounded-full border border-blue-100 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700 shadow-sm">
+    <i class="fa-solid fa-circle-notch fa-spin mr-2"></i>
+    <span class="hidden sm:inline">Syncing Database...</span>
+    <span class="sm:hidden">Syncing...</span>
+    </div>
+    <div id="header-session-badge"
+    class="hidden lg:inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-600 shadow-sm">
+    <span class="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,.12)]"></span>
+    User
+    </div>
+    </div>
+    </header>
+    <div id="app-content" class="flex-1 overflow-auto p-4 md:p-6 xl:p-8 fade-in"></div>
+    </main>
+    </div>
+    <template id="repair-request-template">
+        <section id="repair-request-page" class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm" aria-labelledby="repair-request-title">
+            <div class="flex items-center gap-3 border-b border-slate-200 bg-slate-50 px-4 py-4 sm:px-6">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white" aria-hidden="true">
+                    <i class="fa-solid fa-screwdriver-wrench"></i>
+                </span>
+                <h2 id="repair-request-title" class="text-lg font-bold text-slate-900">Request Repair</h2>
+            </div>
+
+            <div class="repair-request-body">
+                <section class="repair-request-section" aria-labelledby="repair-requester-heading">
+                    <h3 id="repair-requester-heading" class="text-sm font-bold text-slate-800">Requester</h3>
+                    <div class="repair-request-fields">
+                        <div>
+                            <label for="req-from" class="mb-1 block text-xs font-semibold text-slate-600">Name <span class="text-red-500">*</span></label>
+                            <input type="text" id="req-from" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Enter full name">
+                        </div>
+                        <div>
+                            <label for="req-id" class="mb-1 block text-xs font-semibold text-slate-600">ID Number</label>
+                            <input type="text" id="req-id" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm" readonly>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="repair-request-section" aria-labelledby="repair-equipment-heading">
+                    <h3 id="repair-equipment-heading" class="text-sm font-bold text-slate-800">Asset / Equipment</h3>
+                    <div class="repair-request-fields repair-request-equipment">
+                        <div id="req-asset-category-block">
+                            <label for="req-asset-category" class="mb-1 block text-xs font-semibold text-slate-600">Asset Category</label>
+                            <select id="req-asset-category" onchange="ui.filterAssetsByCategory(this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                                <option value="IT Equipment" selected>IT Equipment</option>
+                                <option value="General Equipment">General Equipment</option>
+                            </select>
+                        </div>
+                        <div id="req-asset-picker-block">
+                            <label for="req-asset-button" class="mb-1 block text-xs font-semibold text-slate-600">Select Asset / Equipment <span class="text-red-500">*</span></label>
+                            <div class="asset-picker">
+                                <button type="button" id="req-asset-button" onclick="ui.toggleAssetPicker()" class="asset-picker-button">
+                                    <span id="req-asset-label">-- Select an asset --</span><i class="fa-solid fa-chevron-down text-slate-400" aria-hidden="true"></i>
+                                </button>
+                                <div id="req-asset-panel" class="asset-picker-panel hidden">
+                                    <div class="asset-picker-search-wrap">
+                                        <i class="fa-solid fa-search text-slate-400" aria-hidden="true"></i>
+                                        <input type="text" id="req-asset-search" oninput="ui.renderAssetPickerOptions(this.value)" placeholder="Search asset name, ID, user..." aria-label="Search equipment" class="asset-picker-search">
+                                    </div>
+                                    <div id="req-asset-options" class="asset-picker-options"></div>
+                                </div>
+                            </div>
+                            <select id="req-asset" onchange="ui.handleAssetSelection(this)" class="hidden asset-dropdown"><option value="">-- Select an asset --</option></select>
+                        </div>
+                    </div>
+                    <div id="asset-details" class="hidden rounded-lg border border-slate-200 bg-slate-50 p-3">
+                        <div class="grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
+                            <div><span class="font-semibold text-slate-500">Type:</span> <span id="asset-type" class="font-bold text-slate-800">-</span></div>
+                            <div><span class="font-semibold text-slate-500">Category:</span> <span id="asset-category" class="font-bold text-slate-800">-</span></div>
+                            <div><span class="font-semibold text-slate-500">Asset ID:</span> <span id="asset-id" class="font-bold text-blue-600">-</span></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="repair-request-section" aria-labelledby="repair-details-heading">
+                    <h3 id="repair-details-heading" class="text-sm font-bold text-slate-800">Repair Details</h3>
+                    <div>
+                        <label for="req-desc" class="mb-1 block text-xs font-semibold text-slate-600">Repair Requested <span class="text-red-500">*</span></label>
+                        <textarea id="req-desc" rows="3" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Describe the problem and repair needed."></textarea>
+                    </div>
+                    <div class="repair-request-fields">
+                        <div>
+                            <label for="req-priority" class="mb-1 block text-xs font-semibold text-slate-600">Priority</label>
+                            <select id="req-priority" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                                <option>Low</option><option selected>Medium</option><option>High</option><option>Critical</option>
+                            </select>
+                        </div>
+                    </div>
+                </section>
+
+                <details class="repair-request-optional">
+                    <summary>Software (optional)</summary>
+                    <div class="repair-request-section mt-3">
+                        <div>
+                            <label for="req-software" class="mb-1 block text-xs font-semibold text-slate-600">Software</label>
+                            <textarea id="req-software" rows="2" class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" placeholder="List relevant software or software-related issues."></textarea>
+                        </div>
+                    </div>
+                </details>
+
+                <div class="repair-request-section">
+                    <div class="repair-request-fields">
+                        <div>
+                            <label for="req-preferred-date" class="mb-1 block text-xs font-semibold text-slate-600">Preferred Date</label>
+                            <input type="date" id="req-preferred-date" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label for="req-preferred-time" class="mb-1 block text-xs font-semibold text-slate-600">Preferred Time</label>
+                            <input type="time" id="req-preferred-time" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-500">Preferred schedules are subject to IT Focal availability.</p>
+                </div>
+
+                <div class="repair-request-fields">
+                    <div>
+                        <label for="req-date" class="mb-1 block text-xs font-semibold text-slate-600">Date Requested</label>
+                        <input type="date" id="req-date" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm" readonly>
+                    </div>
+                </div>
+            </div>
+
+            <div class="repair-request-footer flex flex-wrap justify-end gap-3 border-t border-slate-200 bg-slate-50 py-3">
+                <button type="button" id="repair-cancel-button" onclick="router.load('dashboard')" class="rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-100">Cancel</button>
+                <button type="button" id="repair-submit-button" onclick="actions.submitRepair()" class="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-blue-700"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i>Submit Request</button>
+            </div>
+        </section>
+    </template>
+<!-- [Include same modal code as admin.html] -->
+    <!-- JavaScript Modules -->
+    <script src="js/core/config.js?v=20260917-new-database-2"></script>
+<script src="js/auth/authUser.js?v=route-restore"></script>
+    <script src="js/core/api.js?v=data-accuracy"></script>
+    <script src="js/core/realtime.js?v=live-maintenance-sync"></script>
+    <script src="js/core/ui.js?v=latest-navigation"></script>
+    <script src="js/core/incidentPct.js?v=user-dashboard-pct"></script>
+    <script src="js/core/repairAssetLoader.js?v=20260930-progressive-user-1"></script>
+    <script src="js/core/maintenanceCloud.js?v=it-section-check-all"></script>
+    <script src="js/weekly/weeklyMonitoringUser.js?v=it-section-check-all"></script>
+   <script src="js/gpmp/gpmpYearlySummary.js?v=1"></script>
+   <script src="js/gpmp/gpmpPrint.js?v=individual-portrait"></script>
+   <script src="js/gpmp/monthlyMaintenanceUser.js?v=gpmp-portrait"></script>
+    <script src="js/it-equipment/itEquipmentDailyShared.js?v=it-section-check-all"></script>
+    <script src="js/it-equipment/itEquipmentMonthlyShared.js?v=it-section-check-all"></script>
+    <script src="js/it-equipment/itEquipmentAnnualShared.js?v=it-section-check-all"></script>
+    <script src="js/plumbing/plumbingScheduleShared.js?v=view-only-portrait-print"></script>
+    <script src="js/vehicle/vehicleScheduleShared.js?v=vehicle-save-race-pass140"></script>
+    <script src="js/vehicle/vehicleMaintenanceSchedule.js?v=20260917-excel-print-3"></script>
+    <script src="js/aircon/airconScheduleShared.js?v=view-only-portrait-print"></script>
+    <script src="js/generator/generatorScheduleShared.js?v=view-only-portrait-print"></script>
+    <script src="js/lighting/lightingScheduleShared.js?v=view-only-portrait-print"></script>
+    <script src="js/housekeeping/housekeepingScheduleShared.js?v=individual-portrait"></script>
+    <script src="js/it-equipment/itEquipmentMaintenanceUser.js"></script>
+    <script src="js/it-equipment/itEquipmentDailyUser.js?v=20261104-it-maintenance-database-first-pass39-1"></script>
+    <script src="js/it-equipment/itEquipmentMonthlyUser.js?v=20261104-it-maintenance-database-first-pass39-1"></script>
+    <script src="js/it-equipment/itEquipmentAnnualUser.js?v=20261104-it-maintenance-database-first-pass39-1"></script>
+    <script src="js/plumbing/plumbingScheduleUser.js"></script>
+    <script src="js/vehicle/vehicleScheduleUser.js?v=20260924-vehicle-plan-date-1"></script>
+    <script src="js/aircon/airconScheduleUser.js"></script>
+    <script src="js/generator/generatorScheduleUser.js"></script>
+    <script src="js/lighting/lightingScheduleUser.js"></script>
+    <script src="js/housekeeping/housekeepingScheduleUser.js?v=20260921-housekeeping-1"></script>
+    <script src="js/gpmp/buildingGroundsSchedule.js?v=individual-portrait"></script>
+    <script src="js/gpmp/biometricSchedule.js?v=individual-portrait"></script>
+    <script src="js/gpmp/wasteDisposalSchedule.js?v=individual-portrait"></script>
+    <script>window.__ITSM_ASSET_VIEW_ONLY__ = true;</script>
+    <script src="js/assets/assetManager.js?v=data-accuracy"></script>
+    <script src="js/views/viewsUser.js?v=view-only-portrait-print"></script>
+    <script src="js/core/router.js?v=route-restore"></script>
+    <script src="js/core/actions.js?v=data-accuracy"></script>
+<script>
+(function installPreferredRepairSchedulePayload(){
+    if(typeof api==='undefined'||typeof api.post!=='function'||api.__preferredRepairSchedulePayloadInstalled)return;
+    const originalPost=api.post.bind(api);
+    api.post=async function(action,payload){
+        let nextPayload=payload;
+        if(action==='submitRepairRequest'){
+            nextPayload={...(payload||{}),
+                estimated_date:String(document.getElementById('req-preferred-date')?.value||'').trim(),
+                estimated_time:String(document.getElementById('req-preferred-time')?.value||'').trim()
+            };
+        }
+        return originalPost(action,nextPayload);
+    };
+    api.__preferredRepairSchedulePayloadInstalled=true;
+})();
+</script>
+<script src="js/core/main.js?v=scheduled-user-startup"></script>
+<script>
+window.renderRepairRequestForm=async function(navigation){
+const mount=document.getElementById('app-content'),template=document.getElementById('repair-request-template');
+if(!mount||!template)return;
+mount.innerHTML=template.innerHTML;
+mount.scrollTop=0;
+const pageTitle=document.getElementById('page-title');
+if(pageTitle)pageTitle.textContent='Repair Request';
+document.querySelectorAll('.nav-item').forEach(item=>item.classList.remove('active'));
+document.getElementById('nav-request-repair')?.classList.add('active');
+if(typeof actions!=='undefined'&&typeof actions.prepareRepairRequesterIdentity==='function')actions.prepareRepairRequesterIdentity(true);
+const today=getManilaDateInputValue();
+const dateField=document.getElementById('req-date');
+if(dateField)dateField.value=today;
+const preferredDateField=document.getElementById('req-preferred-date');
+if(preferredDateField)preferredDateField.min=today;
+try{
+if(typeof repairAssetLoader!=='undefined'&&typeof repairAssetLoader.load==='function')await repairAssetLoader.load(false);
+if (!router.isCurrentNavigation(navigation)) return;
+if(typeof ui!=='undefined'&&typeof ui.filterAssetsByCategory==='function')ui.filterAssetsByCategory('IT Equipment');
+}catch(error){
+if (!router.isCurrentNavigation(navigation)) return;
+console.error('Repair request assets failed to load:',error);
+const label=document.getElementById('req-asset-label');
+if(label)label.textContent='Unable to load assets';
+}
+};
+</script>
+    <script>
+    document.addEventListener('click', (event) => {
+    const navItem = event.target.closest('.nav-item');
+    if (!navItem) return;
+    document.querySelectorAll('.nav-item').forEach((button) => button.classList.remove('active'));
+    navItem.classList.add('active');
+    if (window.innerWidth < 768) {
+    window.closeMobileSidebar?.();
+    }
+    });
+    (function initializeUserResponsiveSidebar() {
+    const STORAGE_KEY = 'itsm_sidebar_collapsed';
+    function isMobile() {
+    return window.matchMedia('(max-width: 767px)').matches;
+    }
+    function getStoredState() {
+    try {
+    return localStorage.getItem(STORAGE_KEY) === 'true';
+    } catch (error) {
+    return false;
+    }
+    }
+    function storeState(collapsed) {
+    try {
+    localStorage.setItem(STORAGE_KEY, String(collapsed));
+    } catch (error) {
+    console.warn('Sidebar preference could not be saved.', error);
+    }
+    }
+    function updateMobileControls(open) {
+    const button = document.getElementById('mobile-menu-button');
+    const backdrop = document.getElementById('mobile-sidebar-backdrop');
+    if (button) {
+    button.setAttribute('aria-expanded', String(open));
+    button.setAttribute('aria-label', open ? 'Close navigation menu' : 'Open navigation menu');
+    }
+    backdrop?.classList.toggle('is-visible', open);
+    }
+    function applyDesktopState(collapsed) {
+    const sidebar = document.getElementById('app-sidebar');
+    const toggle = document.getElementById('sidebar-toggle');
+    if (!sidebar) return;
+    sidebar.classList.toggle('sidebar-collapsed', collapsed);
+    if (toggle) {
+    toggle.setAttribute('aria-expanded', String(!collapsed));
+    toggle.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+    toggle.title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+    }
+    }
+    function setMobileOpen(open) {
+    const sidebar = document.getElementById('app-sidebar');
+    if (!sidebar) return;
+    sidebar.classList.toggle('sidebar-mobile-open', open);
+    updateMobileControls(open);
+    }
+    window.closeMobileSidebar = function closeMobileSidebar() {
+    setMobileOpen(false);
+    };
+    window.toggleSidebar = function toggleSidebar() {
+    const sidebar = document.getElementById('app-sidebar');
+    if (!sidebar) return;
+    if (isMobile()) {
+    setMobileOpen(!sidebar.classList.contains('sidebar-mobile-open'));
+    return;
+    }
+    const collapsed = !sidebar.classList.contains('sidebar-collapsed');
+    applyDesktopState(collapsed);
+    storeState(collapsed);
+    };
+    function syncForViewport() {
+    const sidebar = document.getElementById('app-sidebar');
+    if (!sidebar) return;
+    if (isMobile()) {
+    sidebar.classList.remove('sidebar-collapsed');
+    setMobileOpen(false);
+    } else {
+    sidebar.classList.remove('sidebar-mobile-open');
+    updateMobileControls(false);
+    applyDesktopState(getStoredState());
+    }
+    }
+    window.addEventListener('resize', syncForViewport);
+    document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && isMobile()) setMobileOpen(false);
+    });
+    syncForViewport();
+    })();
+    </script>
+    <script>
+    /**
+    * Organizes the Maintenance Plan selector used by the User view.
+    * This works even when some maintenance modules add their own option later.
+    */
+    (function initializeMaintenanceSelectorOrganizer() {
+    const CATEGORY_RULES = [
+    {
+    label: 'IT EQUIPMENT MONITORING',
+    order: [
+    'IT Daily Monitoring',
+    'Weekly IT Monitoring',
+    'IT Monthly Checklist',
+    'IT Equipment Monthly',
+    'IT Annual Monitoring',
+    'IT Equipment Annual'
+    ]
+    },
+    {
+    label: 'EQUIPMENT / MECHANICAL MAINTENANCE',
+    order: [
+    'Vehicle Maintenance Plan',
+    'Vehicle Maintenance Schedule',
+    'Aircon PM Schedule',
+    'Generator PM Schedule',
+    'Lighting PM Schedule',
+    'Plumbing PM Schedule'
+    ]
+    },
+    {
+    label: 'GENERAL / FACILITY MAINTENANCE',
+    order: [
+    'GPMP Master Record',
+    'General Preventive Plan (GPMP)',
+    'Building & Grounds Preventive Maintenance',
+    'Housekeeping Maintenance Schedule',
+    'Biometric Preventive Maintenance',
+    'Waste Disposal Maintenance'
+    ]
+    }
+    ];
+    let organizing = false;
+    let organizeTimer = null;
+    function normalizedLabel(option) {
+    return String(option?.textContent || '').trim();
+    }
+    function categoryIndex(label) {
+    for (let index = 0; index < CATEGORY_RULES.length; index += 1) {
+    if (CATEGORY_RULES[index].order.includes(label)) return index;
+    }
+    return CATEGORY_RULES.length;
+    }
+    function itemIndex(label, category) {
+    const index = category.order.indexOf(label);
+    return index === -1 ? Number.MAX_SAFE_INTEGER : index;
+    }
+    function organizeSelect(select) {
+    if (!(select instanceof HTMLSelectElement) || organizing) return;
+    const currentOptions = Array.from(select.querySelectorAll('option'));
+    if (!currentOptions.length) return;
+    // Only touch the Maintenance Plan selectors.
+    const labels = currentOptions.map(normalizedLabel);
+    const isMaintenanceSelector =
+    select.id === 'form-selector' ||
+    select.id === 'user-maintenance-selector' ||
+    labels.includes('Weekly IT Monitoring') ||
+    labels.includes('IT Daily Monitoring');
+    if (!isMaintenanceSelector) return;
+    const selectedValue = select.value;
+    const optionData = currentOptions.map((option, originalIndex) => ({
+    value: option.value,
+    label: normalizedLabel(option),
+    disabled: option.disabled,
+    originalIndex
+    }));
+    optionData.sort((a, b) => {
+    const categoryA = categoryIndex(a.label);
+    const categoryB = categoryIndex(b.label);
+    if (categoryA !== categoryB) return categoryA - categoryB;
+    if (categoryA < CATEGORY_RULES.length) {
+    const rule = CATEGORY_RULES[categoryA];
+    const itemA = itemIndex(a.label, rule);
+    const itemB = itemIndex(b.label, rule);
+    if (itemA !== itemB) return itemA - itemB;
+    }
+    return a.originalIndex - b.originalIndex;
+    });
+    organizing = true;
+    try {
+    select.replaceChildren();
+    CATEGORY_RULES.forEach((rule, category) => {
+    const items = optionData.filter(item => categoryIndex(item.label) === category);
+    if (!items.length) return;
+    const group = document.createElement('optgroup');
+    group.label = rule.label;
+    items.forEach(item => {
+    const option = document.createElement('option');
+    option.value = item.value;
+    option.textContent = item.label;
+    option.disabled = item.disabled;
+    group.appendChild(option);
+    });
+    select.appendChild(group);
+    });
+    const otherItems = optionData.filter(item => categoryIndex(item.label) === CATEGORY_RULES.length);
+    if (otherItems.length) {
+    const otherGroup = document.createElement('optgroup');
+    otherGroup.label = 'OTHER MAINTENANCE FORMS';
+    otherItems.forEach(item => {
+    const option = document.createElement('option');
+    option.value = item.value;
+    option.textContent = item.label;
+    option.disabled = item.disabled;
+    otherGroup.appendChild(option);
+    });
+    select.appendChild(otherGroup);
+    }
+    if (Array.from(select.options).some(option => option.value === selectedValue)) {
+    select.value = selectedValue;
+    }
+    select.setAttribute('aria-label', 'Select maintenance form');
+    select.title = 'Select a maintenance form';
+    select.dataset.maintenanceOrganized = 'true';
+    } finally {
+    organizing = false;
+    }
+    }
+    function organizeVisibleSelectors() {
+    document.querySelectorAll('#form-selector, #user-maintenance-selector').forEach(organizeSelect);
+    }
+    function scheduleOrganize() {
+    clearTimeout(organizeTimer);
+    organizeTimer = setTimeout(organizeVisibleSelectors, 40);
+    }
+    const observer = new MutationObserver(() => {
+    if (!organizing) scheduleOrganize();
+    });
+    observer.observe(document.documentElement, {
+    childList: true,
+    subtree: true
+    });
+    document.addEventListener('DOMContentLoaded', scheduleOrganize);
+    window.addEventListener('load', scheduleOrganize);
+    // Expose for maintenance modules that dynamically append options.
+    window.organizeMaintenanceSelectors = scheduleOrganize;
+    })();
+    </script>
+    <script>
+    window.addEventListener('load', () => {
+    if (typeof ui !== 'undefined' && typeof ui.ensureFoundation === 'function') {
+    ui.ensureFoundation();
+    }
+    });
+    </script>
+</body>
+</html>

@@ -1,26 +1,23 @@
-# Environment and build files
-node_modules/
-.env
-.env.local
-dist/
-build/
+# Dependencies and generated local files
+**/node_modules/
+*.pgdata/
 *.log
 
-# IDE and editor files
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-.DS_Store
+# Local credentials and certificates
+.env
+.env.*
+!.env.example
+connection.env
+*.pem
+*.key
 
-# OS files
-Thumbs.db
+# Source exports and personal data
+*.xlsx
+*.xls
+*.jsonl
+currentcodegs.txt
+currentgpmp.txt
 
-# Backup files
+# Local backups / stale copies
+.speed-backup-*/
 *.bak
-*.tmp
-
-# Cloud/Cache
-.cloud
-cache/

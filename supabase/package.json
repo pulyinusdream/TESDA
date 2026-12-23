@@ -1,0 +1,21 @@
+{
+  "name": "itsm-supabase",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "test": "node --test test.mjs atlas.test.mjs",
+    "start": "node server.mjs",
+    "import": "node migrate.mjs",
+    "preview": "node server.mjs --preview",
+    "import:preview": "node migrate.mjs --preview"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3"
+  }
+}

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>TESDA Property Tag Generator - Full Data Recovery</title>
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+    <style>
+        /* --- UI STYLES (Screen Only) --- */
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f2f5; margin: 0; padding: 20px; }
+        .no-print-ui { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); max-width: 1350px; margin: 0 auto; }
+        .controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid #eee; }
+        input[type="file"], input[type="text"], input[type="number"] { padding: 10px; border: 1px solid #ddd; border-radius: 6px; }
+        button { background: #003366; color: white; border: none; padding: 10px 15px; cursor: pointer; border-radius: 6px; font-weight: 600; }
+        .btn-copy { background: #17a2b8; font-size: 10px; padding: 5px 8px; margin-right: 4px; }
+        .btn-delete { background: #dc3545; font-size: 10px; padding: 5px 8px; }
+        
+        .table-container { max-height: 450px; overflow-y: auto; margin-bottom: 20px; border: 1px solid #ddd; border-radius: 8px; }
+        table { width: 100%; border-collapse: collapse; font-size: 11px; }
+        th { background: #f8f9fa; position: sticky; top: 0; z-index: 10; padding: 12px 8px; text-align: left; border-bottom: 2px solid #dee2e6; }
+        td { border-bottom: 1px solid #eee; padding: 4px; }
+        td input { width: 100%; border: none; padding: 8px; box-sizing: border-box; background: transparent; }
+
+        /* --- LANDSCAPE PRINT ENGINE (ISO FIX) --- */
+        @media print {
+            @page { size: A4 landscape; margin: 0 !important; }
+            html, body { margin: 0 !important; padding: 0 !important; height: 100%; width: 100%; }
+            body > *:not(#previewModal) { display: none !important; }
+            #previewToolbar { display: none !important; }
+            #previewModal { position: static !important; display: block !important; background: white !important; padding: 0 !important; }
+            #modal-print-area { display: block !important; width: 297mm !important; }
+            .sheet { display: flex !important; flex-wrap: wrap !important; width: 297mm !important; height: 210mm !important; break-after: page !important; justify-content: center; align-content: center; background: white !important; }
+            .hidden-sheet { display: none !important; }
+        }
+
+        #modal-print-area { background: #333; padding: 20px; }
+        .sheet { width: 297mm; height: 210mm; display: flex; flex-wrap: wrap; background: white; justify-content: center; align-content: center; margin-bottom: 30px; }
+        .tag { width: 135.5mm; height: 95mm; box-sizing: border-box; padding: 3mm; display: flex; justify-content: center; align-items: center; }
+        .tag-border { width: 100%; height: 100%; border: 4px double black; padding: 10px; box-sizing: border-box; display: flex; flex-direction: column; background: #fff; }
+        
+        .header { display: flex; align-items: center; border-bottom: 2.5px solid black; padding-bottom: 5px; margin-bottom: 5px; }
+        .logo { width: 45px; height: auto; margin-right: 12px; flex-shrink: 0; }
+        .title-area { flex-grow: 1; text-align: center; padding-right: 45px; }
+        .title-area h2 { margin: 0; font-family: 'Georgia', serif; font-size: 12pt; text-transform: uppercase; font-weight: bold; }
+        .title-area h3 { margin: 1px 0 0 0; font-size: 9pt; text-transform: uppercase; }
+        
+        .field-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 4px; flex-grow: 1; }
+        .field-row { display: flex; font-size: 9pt; border-bottom: 1px dotted #888; align-items: baseline; padding-bottom: 1px; }
+        .full { grid-column: span 2; }
+        .label { font-weight: bold; width: 110px; flex-shrink: 0; font-size: 8pt; text-transform: uppercase; }
+        .value { flex-grow: 1; word-wrap: break-word; line-height: 1.1; }
+        
+        .footer { margin-top: auto; border-top: 2px solid black; padding-top: 5px; }
+        .sig-row { display: flex; justify-content: space-around; text-align: center; font-size: 8pt; margin-top: 25px; }
+        .sig-line { border-top: 1.5px solid black; width: 140px; margin-bottom: 3px; }
+        .reminder { text-align: center; font-weight: bold; color: #d9534f; font-size: 10pt; text-transform: uppercase; margin-top: 5px; }
+    </style>
+</head>
+<body>
+
+    <div class="no-print-ui">
+        <h1>TESDA Property Tag System (All Rows Included)</h1>
+        <div class="controls">
+            <div><label>1. Excel Data:</label><br><input type="file" id="fileUpload" accept=".xlsx, .xls"></div>
+            <div><label>2. Progress Storage:</label><br>
+                <button style="background:#28a745;" onclick="saveJSON()">Save JSON</button>
+                <button style="background:#6c757d;" onclick="document.getElementById('loadJSON').click()">Load JSON</button>
+                <input type="file" id="loadJSON" accept=".json" style="display:none" onchange="loadProgress(this)">
+            </div>
+            <div><label>3. Search:</label><br><input type="text" id="search" placeholder="Search..." onkeyup="doSearch()"></div>
+            <div style="margin-left:auto;"><button onclick="openPreview()">Open Preview</button></div>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr><th>Actions</th><th>Article</th><th>Description</th><th>Property No.</th><th>Price</th><th>Fund</th><th>Remarks</th></tr>
+                </thead>
+                <tbody id="tableBody"><tr><td colspan="7" style="text-align:center; padding:30px;">Import data to begin...</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let data = [];
+        let pIndex = 0;
+
+        function escapeHtml(value) {
+            const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+            return String(value ?? "").replace(/[&<>"']/g, char => entities[char]);
+        }
+
+        const formatCurrency = (val) => {
+            const num = parseFloat(val?.toString().replace(/,/g, ''));
+            return isNaN(num) ? (val || "0.00") : new Intl.NumberFormat('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(num);
+        };
+
+        // --- Logic: Updated Import Mapping for All Rows ---
+        document.getElementById('fileUpload').onchange = (e) => {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const wb = XLSX.read(new Uint8Array(ev.target.result), {type: 'array'});
+                data = []; 
+
+                wb.SheetNames.forEach(sheetName => {
+                    const ws = wb.Sheets[sheetName];
+                    const rows = XLSX.utils.sheet_to_json(ws, {header: 1});
+                    
+                    // Logic: Slice(1) ensures we capture Row 2 onwards
+                    const sheetData = rows.slice(1) 
+                        .filter(r => {
+                            const desc = (r[1] || "").toString().trim();
+                            // Keep row if description exists and isn't a signatory field
+                            return desc && 
+                                   !desc.includes("Certified Correct") && 
+                                   !desc.includes("Approved by") &&
+                                   !desc.includes("Verified by") &&
+                                   !desc.includes("Inventory Committee");
+                        })
+                        .map((r) => ({
+                            sn: r[0] || "",        // Article (A)
+                            desc: r[1] || "",      // Description (B)
+                            prop: r[2] || "",      // Property No (C)
+                            price: formatCurrency(r[3]), // Unit Value (D)
+                            fund: r[4] || "101",   // Fund Cluster (E)
+                            rem: r[5] || ""        // Remarks (F)
+                        }));
+                    data = data.concat(sheetData);
+                });
+                render();
+            };
+            reader.readAsArrayBuffer(e.target.files[0]);
+        };
+
+        function render() {
+            const tbody = document.getElementById('tableBody');
+            if (data.length === 0) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:30px;">No data.</td></tr>'; return; }
+            tbody.innerHTML = data.map((item, i) => `
+                <tr>
+                    <td><button class="btn-copy" onclick="data.splice(${i+1},0,{...data[${i}]});render()">Copy</button><button class="btn-delete" onclick="data.splice(${i},1);render()">Del</button></td>
+                    <td><input type="text" value="${escapeHtml(item.sn)}" oninput="data[${i}].sn=this.value"></td>
+                    <td><input type="text" value="${escapeHtml(item.desc)}" oninput="data[${i}].desc=this.value"></td>
+                    <td><input type="text" value="${escapeHtml(item.prop)}" oninput="data[${i}].prop=this.value"></td>
+                    <td><input type="text" value="${escapeHtml(item.price)}" oninput="data[${i}].price=this.value"></td>
+                    <td><input type="text" value="${escapeHtml(item.fund)}" oninput="data[${i}].fund=this.value"></td>
+                    <td><input type="text" value="${escapeHtml(item.rem)}" oninput="data[${i}].rem=this.value"></td>
+                </tr>`).join('');
+            doSearch();
+        }
+
+        function doSearch() {
+            const q = document.getElementById('search').value.toLowerCase();
+            document.querySelectorAll('#tableBody tr').forEach(r => {
+                let found = false;
+                r.querySelectorAll('input').forEach(input => { if (input.value.toLowerCase().includes(q)) found = true; });
+                r.style.display = found ? "" : "none";
+            });
+        }
+
+        function saveJSON() {
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], {type:"application/json"}));
+            a.download = `Complete_Property_Tags.json`; a.click();
+        }
+
+        function loadProgress(input) {
+            const r = new FileReader();
+            r.onload = (e) => { data = JSON.parse(e.target.result); render(); };
+            r.readAsText(input.files[0]);
+        }
+
+        function openPreview() {
+            if (data.length === 0) return alert("Please import data first.");
+            const modal = document.createElement('div');
+            modal.id = 'previewModal';
+            Object.assign(modal.style, { position:'fixed', top:'0', left:'0', width:'100%', height:'100%', background:'rgba(18, 18, 18, 0.98)', zIndex:'99999', display:'flex', flexDirection:'column' });
+            
+            const totalSheets = Math.ceil(data.length / 4);
+            modal.innerHTML = `
+                <div id="previewToolbar" style="padding:15px; background:#111; display:flex; justify-content:center; gap:20px; color:white;">
+                    <button onclick="changeP(-1)">← Prev</button>
+                    <span id="pageId" style="line-height:35px; font-weight:bold;">Sheet 1 of ${totalSheets}</span>
+                    <button onclick="changeP(1)">Next →</button>
+                    <button style="background:#28a745;" onclick="window.print()">Print</button>
+                    <button style="background:#dc3545;" onclick="document.getElementById('previewModal').remove()">Close</button>
+                </div>
+                <div id="modal-print-area" style="overflow-y:auto; flex-grow:1; display:flex; flex-direction:column; align-items:center; padding:10mm;"></div>`;
+            document.body.appendChild(modal);
+
+            const area = document.getElementById('modal-print-area');
+            data.forEach((item, i) => {
+                if (i % 4 === 0) {
+                    const sheet = document.createElement('div');
+                    sheet.className = 'sheet'; sheet.style.display = (i===0) ? 'flex' : 'none';
+                    area.appendChild(sheet);
+                }
+
+                const description = String(item.desc ?? "");
+                const highlightedDesc = escapeHtml(description).replace(/(S\/N|SN|Serial|S\/n)[:\s]+([A-Za-z0-9-]+)/gi, '<b>$1: $2</b>');
+                const dynamicFontSize = description.length > 85 ? '8.5pt' : '10pt';
+
+                const tag = document.createElement('div');
+                tag.className = 'tag';
+                tag.innerHTML = `
+                    <div class="tag-border">
+                        <div class="header">
+                            <img src="Logo.bmp" class="logo" onerror="this.style.display='none'">
+                            <div class="title-area"><h2>TESDA Albay Provincial Office</h2><h3>Government Property</h3></div>
+                        </div>
+                        <div class="field-grid">
+                            <div class="field-row full"><span class="label">Article:</span><span class="value"><b>${escapeHtml(item.sn)}</b></span></div>
+                            <div class="field-row full"><span class="label">Description:</span><span class="value" style="font-size:${dynamicFontSize}; white-space: normal;">${highlightedDesc}</span></div>
+                            <div class="field-row"><span class="label">Property No:</span><span class="value"><b>${escapeHtml(item.prop)}</b></span></div>
+                            <div class="field-row"><span class="label">Unit Value:</span><span class="value"><b>${escapeHtml(item.price)}</b></span></div>
+                            <div class="field-row"><span class="label">Fund:</span><span class="value">${escapeHtml(item.fund)}</span></div>
+                            <div class="field-row full"><span class="label">Remarks:</span><span class="value">${escapeHtml(item.rem)}</span></div>
+                        </div>
+                        <div class="footer"><div class="sig-row"><div><div class="sig-line"></div><b>COA Representative</b></div><div><div class="sig-line"></div><b>Date of Inspection</b></div></div><div class="reminder">Do not Remove or Tamper</div></div>
+                    </div>`;
+                area.lastChild.appendChild(tag);
+            });
+            pIndex = 0;
+        }
+
+        function changeP(s) {
+            const sheets = document.querySelectorAll('.sheet');
+            if (sheets.length === 0) return;
+            sheets[pIndex].style.display = 'none';
+            pIndex = Math.max(0, Math.min(sheets.length - 1, pIndex + s));
+            sheets[pIndex].style.display = 'flex';
+            document.getElementById('pageId').innerText = `Sheet ${pIndex+1} of ${sheets.length}`;
+        }
+    </script>
+</body>
+</html>
