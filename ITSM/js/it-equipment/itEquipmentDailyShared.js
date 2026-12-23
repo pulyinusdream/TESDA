@@ -2302,8 +2302,7 @@ function closeFrequencyPeriodDrilldown(){
 }
 
 
-async function saveFrequencyPeriodToBackend(rowKey, freq, periodKey, status) {
-    const code = String(freq || '').trim().toLowerCase();
+async function saveFrequencyPeriodsToBackend(changes) {
     const period = getSelectedDate();
 
     if (typeof api === 'undefined' || typeof api.post !== 'function') {
@@ -2313,26 +2312,34 @@ async function saveFrequencyPeriodToBackend(rowKey, freq, periodKey, status) {
         };
     }
 
+    if (!Array.isArray(changes) || !changes.length || changes.length > 100) {
+        return {
+            success: false,
+            error: 'Too many IT Daily frequency changes were selected for one batch.'
+        };
+    }
+
+    const batchId = window.crypto?.randomUUID?.() ||
+        ('daily-frequency-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2));
     const payload = {
         form_type: FORM_TYPE,
         formType: FORM_TYPE,
         role: 'shared',
         period,
         recordId: [FORM_TYPE, 'shared', period].join(':'),
-        rowKey: String(rowKey || '').trim(),
-        auditTask:findDailyTaskMeta(rowKey),
-        frequency: code,
-        freq: code,
-        periodKey: String(periodKey || '').trim(),
-        status: normalizeStatusValue(status),
+        batchId,
+        changes: changes.map(change => ({
+            rowKey: String(change.rowKey || '').trim(),
+            frequency: String(change.frequency || change.freq || '').trim().toLowerCase(),
+            periodKey: String(change.periodKey || '').trim(),
+            status: normalizeStatusValue(change.status),
+            auditTask: change.auditTask || findDailyTaskMeta(change.rowKey)
+        })),
         saved_by: getCurrentSaverName() || currentSavedBy || 'System User',
         saved_by_role: String(window.currentUser?.role || '')
     };
 
-    return await api.post(
-        'saveITMaintenanceFrequencyPeriod',
-        payload
-    );
+    return await api.post('saveMaintenanceFrequencyBatch', payload);
 }
 
 async function cycleFrequencyPeriodStatus(button) {
@@ -2363,12 +2370,20 @@ async function cycleFrequencyPeriodStatus(button) {
         return { key, occurrence, previousLocal, next };
     });
     setFrequencyPeriodStore(store);
-    const saving = Promise.all(changes.map(({ key, occurrence, next }) =>
-        saveFrequencyPeriodToBackend(key, freq, occurrence, next)));
+    // Send all selected occurrences as one atomic backend batch. This avoids
+    // opening a separate Supabase session-pool request for every checked item.
+    const saving = saveFrequencyPeriodsToBackend(changes.map(({ key, occurrence, next }) => ({
+        rowKey: key,
+        frequency: freq,
+        periodKey: occurrence,
+        status: next,
+        auditTask: findDailyTaskMeta(key)
+    })));
     renderFrequencyPeriodDialog(rowKey, freq, true);
     updateFrequencyProgressButtons();
 
-    const results = await saving;
+    const batchResult = await saving;
+    const results = changes.map(() => batchResult);
     if (period !== getSelectedDate()) return;
     const result = results.findLast(response => response?.success);
     const node = document.getElementById("daily-monitoring-record-status");
@@ -4247,6 +4262,9 @@ return {
 };
 
 })();
+
+
+
 
 
 

@@ -25,12 +25,14 @@ async function timed(operation, work, details = () => ({})) {
 const connectionCodes = new Set([
   'ECONNRESET','ECONNREFUSED','ECONNABORTED','EPIPE','ETIMEDOUT','ENOTFOUND',
   'EAI_AGAIN','ENETDOWN','ENETUNREACH','EHOSTDOWN','EHOSTUNREACH',
-  '57P01','57P02','57P03','53300','ITSM_DB_UNAVAILABLE','ITSM_DB_OUTCOME_UNKNOWN'
+  '57P01','57P02','57P03','53300','EMAXCONNSESSION',
+  'ITSM_DB_UNAVAILABLE','ITSM_DB_OUTCOME_UNKNOWN'
 ]);
 export function isDatabaseConnectionError(error) {
   for (let e=error, depth=0; e && depth<5; e=e.cause, depth++) {
     if (connectionCodes.has(e.code) || /^08[A-Z0-9]{3}$/.test(String(e.code || ''))) return true;
     if (/^(?:Connection terminated(?: unexpectedly| due to connection timeout)?|timeout exceeded when trying to connect|Client has encountered a connection error and is not queryable)$/i.test(String(e.message || ''))) return true;
+    if (/EMAXCONNSESSION|max clients are limited to pool_size/i.test(String(e.message || ''))) return true;
   }
   return false;
 }
@@ -144,18 +146,21 @@ export async function connect(preview = false) {
       !/^([a-z0-9-]+\.)+(supabase\.co|pooler\.supabase\.com)$/.test(url.hostname)) {
     throw new Error('Expected a Supabase direct or session pooler Postgres connection.');
   }
-  // Batch 12R.3B: opt-in pool capacity experiment; preserve the previous default.
+  // Batch 12R.4: session pooler-safe capacity. The pool is reused by the
+  // Vercel runtime, so each warm runtime must stay within the session limit.
   const poolMaxSetting = process.env.ITSM_DB_POOL_MAX ?? '4';
-  if (!/^[4-8]$/.test(poolMaxSetting)) {
-    throw new Error('ITSM_DB_POOL_MAX must be an integer from 4 to 8.');
+  if (!/^[1-4]$/.test(poolMaxSetting)) {
+    throw new Error('ITSM_DB_POOL_MAX must be an integer from 1 to 4.');
   }
   const poolMax = Number(poolMaxSetting);
   // Explicit parameters prevent URI query options from weakening TLS verification.
+  const bundledCa = new URL('./prod-ca-2021.crt', import.meta.url);
+  const caFile = ITSM_CA_FILE || bundledCa;
   const pool = new pg.Pool({
     host: url.hostname, port: Number(url.port || 5432),
     database: decodeURIComponent(url.pathname.slice(1)) || 'postgres',
     user: decodeURIComponent(url.username), password,
-    ssl: {rejectUnauthorized: true, ...(ITSM_CA_FILE ? {ca:readFileSync(ITSM_CA_FILE)} : {})},
+    ssl: {rejectUnauthorized: true, ca:readFileSync(caFile)},
     max: poolMax, idleTimeoutMillis: 60000, connectionTimeoutMillis: 15000, keepAlive: true
   });
   if (process.env.ITSM_PROFILE === '1') {
@@ -332,6 +337,9 @@ export async function nativeTransaction(db, work) {
   if (typeof db.transaction === 'function') return db.transaction(work);
   throw new TypeError('Database does not support isolated transactions.');
 }
+
+
+
 
 
 

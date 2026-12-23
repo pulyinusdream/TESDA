@@ -21,3 +21,5 @@ currentgpmp.txt
 # Local backups / stale copies
 .speed-backup-*/
 *.bak
+
+.vercel
