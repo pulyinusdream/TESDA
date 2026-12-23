@@ -1,0 +1,23 @@
+# Dependencies and generated local files
+**/node_modules/
+*.pgdata/
+*.log
+
+# Local credentials and certificates
+.env
+.env.*
+!.env.example
+connection.env
+*.pem
+*.key
+
+# Source exports and personal data
+*.xlsx
+*.xls
+*.jsonl
+currentcodegs.txt
+currentgpmp.txt
+
+# Local backups / stale copies
+.speed-backup-*/
+*.bak
